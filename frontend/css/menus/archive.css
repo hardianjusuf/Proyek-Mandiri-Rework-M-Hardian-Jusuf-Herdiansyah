@@ -1,0 +1,299 @@
+
+/* ========================================
+   1. STATISTICS
+======================================== */
+
+.archive-stats h2 {
+  margin: 8px 0 0;
+  font-size: 30px;
+  color: var(--primary-dark);
+}
+
+
+/* ========================================
+   2. ARCHIVE HEADER
+======================================== */
+
+.archive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.archive-header h2 {
+  margin: 0;
+}
+
+.archive-toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+
+/* ========================================
+   3. FILTERS
+======================================== */
+
+.archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.archive-filter {
+  background: var(--background);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  padding: 9px 15px;
+  font-size: 13px;
+}
+
+.archive-filter:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.archive-filter.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+
+/* ========================================
+   4. SEARCH
+======================================== */
+
+#archive-search {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+
+/* ========================================
+   5. TABLE
+======================================== */
+
+.archive-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.archive-table-wrapper table {
+  width: 100%;
+  min-width: 850px;
+}
+
+.archive-table-wrapper th {
+  white-space: nowrap;
+}
+
+.archive-table-wrapper td {
+  vertical-align: middle;
+}
+
+#archive-count {
+  display: block;
+  margin-top: 16px;
+}
+
+
+/* ========================================
+   6. LETTER BADGES
+======================================== */
+
+.archive-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.archive-badge.incoming {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.archive-badge.outgoing {
+  background: #e8effa;
+  color: #416ba5;
+}
+
+
+/* ========================================
+   7. TABLE ACTIONS
+======================================== */
+
+.archive-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.archive-view,
+.archive-delete {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.archive-view {
+  background: #6bc5f6;
+  color: #0274ad;
+}
+
+.archive-view:hover {
+  background: #51b2e7;
+}
+
+.archive-delete {
+  background: #fce8e8;
+  color: #b94a48;
+}
+
+.archive-delete:hover {
+  background: #f6d5d5;
+}
+
+
+/* ========================================
+   8. EMPTY STATE
+======================================== */
+
+.archive-empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  background: var(--background);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+
+/* ========================================
+   9. DETAIL DIALOG
+======================================== */
+
+.archive-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.archive-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.archive-dialog h2 {
+  margin-bottom: 20px;
+}
+
+.archive-detail-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.archive-detail-row span {
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   10. DATA MANAGEMENT
+======================================== */
+
+.archive-management p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.archive-management-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.archive-management .danger-outline {
+  background: transparent;
+  color: #b94a48;
+  border: 1px solid #d8a4a4;
+}
+
+.archive-management .danger-outline:not(:disabled):hover {
+  background: #fce8e8;
+}
+
+.archive-management .danger-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ========================================
+   11. RESPONSIVE
+======================================== */
+
+@media (max-width: 760px) {
+
+  .archive-page .archive-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .archive-stats .card {
+    padding: 14px;
+  }
+
+  .archive-stats h2 {
+    font-size: 24px;
+  }
+
+  .archive-toolbar {
+    width: 100%;
+  }
+
+  .archive-toolbar button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .archive-stats .card {
+    padding: 10px;
+  }
+
+  .archive-stats small {
+    font-size: 11px;
+  }
+
+  .archive-filter {
+    flex: 1;
+    padding: 9px 6px;
+    font-size: 11px;
+  }
+
+  .archive-detail-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .archive-management-actions button {
+    width: 100%;
+  }
+}

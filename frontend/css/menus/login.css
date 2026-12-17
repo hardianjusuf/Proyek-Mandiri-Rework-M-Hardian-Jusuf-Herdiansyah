@@ -1,0 +1,381 @@
+
+/* ========================================
+   1. LOGIN LAYOUT
+======================================== */
+
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 100dvh;
+  padding: 32px 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+
+  padding: 32px;
+
+  background: var(--surface);
+
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  box-shadow: 0 8px 32px rgba(24, 51, 46, 0.04);
+}
+
+
+/* ========================================
+   2. LOGIN BRAND
+======================================== */
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 6px;
+
+  margin-bottom: 28px;
+
+  text-align: center;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 56px;
+  height: 56px;
+
+  margin-bottom: 6px;
+
+  background: var(--primary);
+  color: white;
+
+  border-radius: 14px;
+
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.login-brand h1 {
+  margin: 0;
+
+  font-size: 28px;
+  color: var(--text-primary);
+}
+
+.login-brand h1 span {
+  color: var(--primary);
+}
+
+.login-brand small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   3. LOGIN HEADING
+======================================== */
+
+.login-heading {
+  margin-bottom: 26px;
+
+  text-align: center;
+}
+
+.login-heading h2 {
+  margin: 0 0 8px;
+
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.login-heading p {
+  margin: 0;
+
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   4. LOGIN FORM
+======================================== */
+
+#login-form {
+  display: flex;
+  flex-direction: column;
+
+  gap: 18px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+.login-field label {
+  margin: 0;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-field input {
+  width: 100%;
+  height: 46px;
+
+  padding: 12px 14px;
+
+  background: var(--background);
+  color: var(--text-primary);
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  font-size: 14px;
+
+  outline: none;
+
+  transition: border-color 0.2s ease;
+}
+
+.login-field input:focus {
+  border-color: var(--primary);
+}
+
+.login-field input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+
+/* ========================================
+   5. PASSWORD FIELD
+======================================== */
+
+.login-password-field {
+  position: relative;
+}
+
+.login-password-field input {
+  padding-right: 100px;
+}
+
+.login-password-field #toggle-password {
+  position: absolute;
+
+  top: 50%;
+  right: 8px;
+
+  transform: translateY(-50%);
+
+  padding: 6px 8px;
+
+  background: transparent;
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.login-password-field #toggle-password:hover {
+  color: var(--primary);
+}
+
+
+/* ========================================
+   6. LOGIN BUTTON
+======================================== */
+
+.login-card .login-submit {
+  width: 100%;
+  height: 46px;
+
+  margin-top: 4px;
+
+  background: var(--primary);
+  color: white;
+
+  border-radius: 10px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  transition: background 0.2s ease;
+}
+
+.login-card .login-submit:not(:disabled):hover {
+  background: var(--primary-dark);
+}
+
+.login-card .login-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ========================================
+   7. ERROR MESSAGE
+======================================== */
+
+.login-error {
+  padding: 12px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+
+  font-size: 12px;
+}
+
+
+/* ========================================
+   8. DEMO ACCOUNTS
+======================================== */
+
+.login-demo {
+  margin-top: 26px;
+  padding-top: 22px;
+
+  border-top: 1px solid var(--border);
+}
+
+.login-demo-title {
+  display: block;
+
+  margin-bottom: 12px;
+
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.login-demo-options {
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 8px;
+}
+
+.login-demo-options button {
+  padding: 11px 6px;
+
+  background: var(--primary-light);
+  color: var(--primary);
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  transition: background 0.2s ease,
+              border-color 0.2s ease;
+}
+
+.login-demo-options button:hover {
+  background: #d0e9df;
+}
+
+.login-demo-options button.active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+.login-demo p {
+  margin: 12px 0 0;
+
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  text-align: center;
+}
+
+
+/* ========================================
+   9. LOGIN FOOTER
+======================================== */
+
+.login-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 6px;
+
+  margin-top: 24px;
+  padding-top: 20px;
+
+  border-top: 1px solid var(--border);
+
+  text-align: center;
+}
+
+.login-footer small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   10. RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+  .login-page {
+    padding: 20px 16px;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+
+  .login-heading h2 {
+    font-size: 21px;
+  }
+
+  .login-demo-options {
+    gap: 6px;
+  }
+
+  .login-demo-options button {
+    font-size: 11px;
+  }
+
+}
+
+
+/* ========================================
+   LOGIN MODE
+======================================== */
+
+body.login-mode {
+  padding: 0;
+}
+
+body.login-mode .topbar {
+  display: none;
+}
+
+body.login-mode main {
+  width: 100%;
+  max-width: none;
+
+  margin: 0;
+  padding: 0;
+}

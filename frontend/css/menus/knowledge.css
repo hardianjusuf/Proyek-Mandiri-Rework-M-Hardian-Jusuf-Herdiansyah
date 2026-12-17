@@ -1,0 +1,517 @@
+
+/* ========================================
+   1. PAGE LAYOUT
+======================================== */
+
+.knowledge-page {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+
+/* ========================================
+   2. BACK NAVIGATION
+======================================== */
+
+.knowledge-page .knowledge-back {
+  display: inline-flex;
+  align-items: center;
+
+  margin-bottom: 24px;
+  padding: 0;
+
+  background: transparent;
+  color: var(--primary);
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.knowledge-back:hover {
+  text-decoration: underline;
+}
+
+
+/* ========================================
+   3. PAGE HEADER
+======================================== */
+
+.knowledge-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  margin-bottom: 24px;
+}
+
+.knowledge-header .section-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: 6px;
+  margin: 0;
+}
+
+.knowledge-header .section-heading h1,
+.knowledge-header .section-heading p {
+  margin: 0;
+}
+
+#add-document {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#add-document:hover {
+  background: var(--primary-dark);
+}
+
+
+/* ========================================
+   4. STATISTICS
+======================================== */
+
+.knowledge-page .knowledge-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.knowledge-page .knowledge-stats:has(.card:only-child) {
+  grid-template-columns: 1fr;
+}
+
+.knowledge-stats .card {
+  padding: 20px;
+}
+
+.knowledge-stats h2 {
+  margin: 10px 0 0;
+
+  font-size: 30px;
+  color: var(--primary-dark);
+}
+
+
+/* ========================================
+   5. FILTERS
+======================================== */
+
+.knowledge-filters {
+  display: flex;
+  gap: 8px;
+
+  margin: 8px 0 20px;
+}
+
+.knowledge-filters .knowledge-filter {
+  padding: 9px 16px;
+
+  background: transparent;
+  color: var(--text-secondary);
+
+  font-size: 13px;
+}
+
+.knowledge-filter:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.knowledge-filters .knowledge-filter.active {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+
+/* ========================================
+   6. DOCUMENT CARDS
+======================================== */
+
+.knowledge-page .document-card {
+  padding: 20px;
+}
+
+.document-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+}
+
+.document-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 0;
+}
+
+.document-identity-text {
+  min-width: 0;
+}
+
+.document-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  background: var(--primary-light);
+  color: var(--primary);
+
+  border-radius: 10px;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.document-identity h3 {
+  margin: 0 0 5px;
+
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.document-filename {
+  display: block;
+
+  overflow-wrap: anywhere;
+}
+
+.document-card .document-metadata {
+  margin: 16px 0 0;
+
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   7. DOCUMENT STATUS
+======================================== */
+
+.document-status {
+  display: inline-block;
+
+  padding: 5px 10px;
+
+  border-radius: 20px;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+.document-status.active {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.document-status.inactive {
+  background: #edf0ef;
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   8. DOCUMENT ACTIONS
+======================================== */
+
+.document-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  margin-top: 16px;
+}
+
+.document-actions button {
+  padding: 8px 14px;
+
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.document-actions .document-deactivate {
+  background: var(--background);
+  color: var(--text-secondary);
+
+  border: 1px solid var(--border);
+}
+
+.document-actions .document-deactivate:hover {
+  background: #e8edeb;
+}
+
+.document-actions .document-activate {
+  background: var(--primary);
+  color: white;
+}
+
+.document-actions .document-activate:hover {
+  background: var(--primary-dark);
+}
+
+.document-actions .document-delete {
+  background: #fce8e8;
+  color: #b94a48;
+}
+
+.document-actions .document-delete:not(:disabled):hover {
+  background: #f8d4d4;
+}
+
+.document-actions .document-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ========================================
+   9. EMPTY STATE
+======================================== */
+
+.knowledge-empty {
+  padding: 48px 20px;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+
+  text-align: center;
+}
+
+
+/* ========================================
+   10. INFORMATION
+======================================== */
+
+.knowledge-info {
+  margin: 20px 0;
+
+  font-size: 12px;
+  line-height: 1.7;
+
+  color: var(--text-secondary);
+}
+
+
+/* ========================================
+   11. DIALOG
+======================================== */
+
+.knowledge-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: 85dvh;
+
+  margin: auto;
+  padding: 24px;
+
+  overflow-y: auto;
+
+  background: var(--surface);
+  color: var(--text-primary);
+
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.knowledge-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.knowledge-dialog h2 {
+  margin: 0 0 24px;
+}
+
+.knowledge-detail-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+
+  padding: 12px 0;
+
+  border-bottom: 1px solid var(--border);
+
+  font-size: 14px;
+}
+
+.knowledge-detail-row span {
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   12. UPLOAD FORM
+======================================== */
+
+.knowledge-upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.knowledge-upload-form label {
+  margin-top: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.knowledge-upload-form input,
+.knowledge-upload-form select {
+  width: 100%;
+}
+
+.knowledge-upload-form input[readonly] {
+  background: var(--background);
+  color: var(--text-secondary);
+}
+
+.knowledge-upload-form small {
+  font-size: 12px;
+}
+
+.knowledge-upload-form .document-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-top: 12px;
+
+  font-weight: 400;
+}
+
+.document-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+
+  margin: 0;
+
+  accent-color: var(--primary);
+}
+
+.knowledge-error {
+  padding: 12px;
+
+  background: #fce8e8;
+  color: #b94a48;
+
+  border-radius: 8px;
+
+  font-size: 13px;
+}
+
+
+/* ========================================
+   13. DIALOG ACTIONS
+======================================== */
+
+.knowledge-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 24px;
+}
+
+.knowledge-dialog-actions button {
+  flex: 1;
+
+  min-height: 42px;
+  margin: 0;
+
+  font-size: 13px;
+}
+
+
+/* ========================================
+   14. RESPONSIVE
+======================================== */
+
+@media (max-width: 760px) {
+
+  .knowledge-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .knowledge-stats .card {
+    padding: 14px;
+  }
+
+  .knowledge-stats h2 {
+    font-size: 24px;
+  }
+
+  .knowledge-page .document-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .knowledge-header {
+    gap: 14px;
+  }
+
+  #add-document {
+    width: 100%;
+  }
+
+  .knowledge-page .knowledge-stats {
+    gap: 8px;
+  }
+
+  .knowledge-stats .card {
+    padding: 12px;
+  }
+
+  .knowledge-stats small {
+    font-size: 11px;
+  }
+
+  .document-identity {
+    gap: 8px;
+  }
+
+  .document-identity h3 {
+    font-size: 14px;
+  }
+
+  .document-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .document-card .document-metadata {
+    font-size: 12px;
+  }
+
+  .knowledge-dialog {
+    padding: 18px;
+  }
+
+  .knowledge-detail-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .knowledge-dialog-actions {
+    gap: 8px;
+  }
+}
+

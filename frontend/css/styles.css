@@ -1,0 +1,269 @@
+
+/* Imports */
+
+@import url("./layout.css");
+@import url("./menus/dashboard.css");
+@import url("./menus/extraction.css");
+@import url("./menus/archive.css");
+@import url("./menus/chat.css");
+@import url("./menus/knowledge.css");
+@import url("./menus/login.css");
+
+
+/* Variables */
+
+:root {
+  --primary: #087d69;
+  --primary-dark: #104b40;
+  --primary-light: #e2f3ed;
+
+  --background: #f5f8f7;
+  --surface: #ffffff;
+
+  --text-primary: #18332e;
+  --text-secondary: #647b74;
+
+  --border: #dce6e2;
+}
+
+
+/* Reset & Base */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+
+  display: flex;
+  flex-direction: column;
+
+  font: 15px system-ui, sans-serif;
+  color: var(--text-primary);
+  background: var(--background);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 15px;
+}
+
+p {
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+small,
+.muted {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+
+/* Buttons */
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.secondary:not(:disabled):hover {
+  background: #d9eee6;
+}
+
+.full-button {
+  width: 100%;
+  margin-top: 16px;
+}
+
+
+/* Card & Grid */
+
+.card {
+  min-width: 0;
+  padding: 22px;
+  margin-bottom: 16px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.grid .card {
+  margin-bottom: 0;
+}
+
+.grid .card p {
+  margin-bottom: 0;
+}
+
+
+/* Form Elements */
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 12px;
+
+  border: 1px solid #cbdad4;
+  border-radius: 8px;
+
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--primary-light);
+  border-color: var(--primary);
+}
+
+label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+
+textarea {
+  resize: vertical;
+}
+
+
+/* Table */
+
+.tablewrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td,
+th {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e6eeeb;
+}
+
+th {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: #f8fbfa;
+}
+
+
+/* Utilities */
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.row input {
+  flex: 1;
+  min-width: 140px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 6px 12px;
+
+  background: var(--primary-light);
+  color: var(--primary);
+
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.section-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.section-heading button {
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
+
+/* Responsive Components */
+
+@media (max-width: 760px) {
+  .grid,
+  .two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 25px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+}
