@@ -1,0 +1,40 @@
+# Environment variables
+.env
+!.env.example
+
+# Python virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# Private data
+data/private/
+
+# Generated output
+output/*
+!output/.gitkeep
+
+# Vector index
+*.faiss
+
+# Application storage
+storage/**/*
+!storage/**/
+!storage/**/.gitkeep
+
+# IDE and editor
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
