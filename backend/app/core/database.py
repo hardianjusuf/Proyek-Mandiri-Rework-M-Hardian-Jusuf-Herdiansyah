@@ -1,8 +1,8 @@
 # Konfigurasi koneksi database SQLite menggunakan SQLAlchemy: menyiapkan engine,
 # session lokal (SessionLocal), Base, model tabel (User), dan dependency get_db().
 
-from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, Integer, String, create_engine
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
@@ -45,3 +45,18 @@ def get_db():
         yield db
     finally:
         db.close()
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    category = Column(String(50), nullable=False, index=True)  # "ad_art" atau "administration"
+    filename = Column(String(255), nullable=False)            # nama file asli yang diunggah
+    stored_filename = Column(String(255), nullable=False)     # nama unik di disk
+    file_path = Column(String(500), nullable=False)           # path relatif dari backend/
+    file_size = Column(Integer, nullable=False, default=0)    # ukuran dalam bytes
+    version = Column(Integer, nullable=False, default=1)      # v1, v2, v3, dst. per kategori
+    is_active = Column(Boolean, nullable=False, default=False)
+    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))

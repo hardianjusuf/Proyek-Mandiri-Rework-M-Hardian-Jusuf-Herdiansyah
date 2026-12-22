@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from app.core.database import init_db
 from app.routers.auth import router as auth_router
+from app.routers.auth import router as auth_router
+from app.routers.document import router as document_router
 
 app = FastAPI(title='HaloMin', version='0.1.0')
 
@@ -14,6 +16,9 @@ def health():
 
 # Daftarkan router API di atas app.mount('/') agar tidak tertimpa frontend
 app.include_router(auth_router)
+app.include_router(document_router)
+
+
 
 # Baris ini yang membuat frontend langsung tampil saat membuka http://127.0.0.1:8000/
 # StaticFiles melayani file HTML/CSS/JS dari folder 'frontend/' (naik 2 folder dari main.py yang berarti ke root project).
