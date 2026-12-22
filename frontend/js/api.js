@@ -1,5 +1,56 @@
-export async function health() {
-  const r = await fetch('/health');
-  if (!r.ok) throw new Error('Health check failed');
-  return r.json();
+// Helper komunikasi HTTP ke backend FastAPI beserta pengelolaan access token.
+
+const TOKEN_KEY = "halomin_access_token";
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function apiFetch(endpoint, options = {}) {
+  const token = getToken();
+  const headers = {
+    ...(options.headers || {}),
+  };
+
+  if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(endpoint, {
+    ...options,
+    headers,
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Terjadi kesalahan pada server.");
+  }
+
+  return data;
+}
+
+export async function loginRequest(username, password) {
+  const data = await apiFetch("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+  setToken(data.access_token);
+  return data; // berisi { access_token, token_type, user }
+}
+
+export async function getMeRequest() {
+  return apiFetch("/api/auth/me", { method: "GET" });
 }
