@@ -22,14 +22,11 @@ data/private/
 # Generated output
 output/*
 !output/.gitkeep
+backend/output/*
+!backend/output/.gitkeep
 
 # Vector index
 *.faiss
-
-# Application storage
-storage/**/*
-!storage/**/
-!storage/**/.gitkeep
 
 # IDE and editor
 .vscode/
