@@ -15,6 +15,7 @@ from app.services.document.document_service import (
     resolve_document_path,
     upload_document,
 )
+from app.services.rag.ingestion_service import ingest_document  # mengimpor fungsi ingestion untuk dipanggil di endpoint
 
 router = APIRouter(prefix="/api/documents", tags=["Documents"])
 
@@ -72,3 +73,13 @@ def download_knowledge_document(
         media_type="application/pdf",
         filename=doc.filename,
     )
+
+# Endpoint untuk menjalankan pipeline ingestion (ekstrak PDF -> chunking -> embedding -> FAISS) per dokumen
+@router.post("/{document_id}/ingest")
+def run_document_ingestion(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["ketua", "sekretaris"])),
+):
+    # Menjalankan pipeline ingestion (ekstrak PDF -> chunking -> embedding -> FAISS) untuk dokumen tertentu
+    return ingest_document(db, document_id)

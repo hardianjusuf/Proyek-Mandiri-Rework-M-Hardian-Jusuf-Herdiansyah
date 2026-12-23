@@ -5,3 +5,5 @@ pydantic
 pydantic-settings
 python-dotenv
 python-multipart
+faiss-cpu
+sentence-transformers
