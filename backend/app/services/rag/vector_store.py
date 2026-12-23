@@ -1,29 +1,57 @@
-# Mengelola pembuatan embedding (sentence-transformers), penyimpanan indeks FAISS
-# beserta metadata JSON per dokumen, dan pencarian kemiripan (similarity search).
+# Mengelola pembuatan embedding (Gemini Embedding API), penyimpanan indeks FAISS
+# beserta metadata JSON per dokumen, dan pencarian kemiripan (cosine similarity).
 
 import json
 from pathlib import Path
 
 import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from google import genai
+from google.genai import types
+
+from app.core.config import GEMINI_API_KEY, GEMINI_EMBEDDING_MODEL
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 FAISS_DIR = BACKEND_DIR / "storage" / "faiss"
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+BATCH_SIZE = 50  # Batas aman jumlah teks per request embedding
 
-_model: SentenceTransformer | None = None
+_client: genai.Client | None = None
 
 
-def get_embedding_model() -> SentenceTransformer:
-    global _model
-    if _model is None:
-        _model = SentenceTransformer(MODEL_NAME)
-    return _model
+def get_genai_client() -> genai.Client:
+    global _client
+    if _client is None:
+        if not GEMINI_API_KEY:
+            raise ValueError("GEMINI_API_KEY belum diatur di file .env.")
+        _client = genai.Client(api_key=GEMINI_API_KEY)
+    return _client
 
 
 def get_index_dir(category: str, document_id: int) -> Path:
     return FAISS_DIR / category / f"doc_{document_id}"
+
+
+def embed_texts(texts: list[str], *, task_type: str = "RETRIEVAL_DOCUMENT") -> np.ndarray:
+    """Mengubah daftar teks menjadi matriks vektor float32 yang sudah dinormalisasi (L2)."""
+    if not texts:
+        raise ValueError("Daftar teks untuk embedding tidak boleh kosong.")
+
+    client = get_genai_client()
+    all_vectors: list[list[float]] = []
+
+    for i in range(0, len(texts), BATCH_SIZE):
+        batch = texts[i : i + BATCH_SIZE]
+        response = client.models.embed_content(
+            model=GEMINI_EMBEDDING_MODEL,
+            contents=batch,
+            config=types.EmbedContentConfig(task_type=task_type),
+        )
+        for embedding in response.embeddings:
+            all_vectors.append(embedding.values)
+
+    matrix = np.array(all_vectors, dtype="float32")
+    faiss.normalize_L2(matrix)  # Normalisasi agar IndexFlatIP = cosine similarity
+    return matrix
 
 
 def build_and_save_index(
@@ -35,17 +63,11 @@ def build_and_save_index(
     if not chunks:
         raise ValueError("Tidak ada chunk teks yang dapat diindeks.")
 
-    model = get_embedding_model()
     texts = [chunk["text"] for chunk in chunks]
-
-    embeddings = model.encode(
-        texts,
-        convert_to_numpy=True,
-        normalize_embeddings=True,
-    ).astype("float32")
+    embeddings = embed_texts(texts, task_type="RETRIEVAL_DOCUMENT")
 
     dimension = embeddings.shape[1]
-    index = faiss.IndexFlatIP(dimension)  # Inner Product + normalized = cosine similarity
+    index = faiss.IndexFlatIP(dimension)
     index.add(embeddings)
 
     target_dir = get_index_dir(category, document_id)
@@ -84,13 +106,7 @@ def search_index(
     index = faiss.read_index(str(index_path))
     chunks = json.loads(metadata_path.read_text(encoding="utf-8"))
 
-    model = get_embedding_model()
-    query_vec = model.encode(
-        [query],
-        convert_to_numpy=True,
-        normalize_embeddings=True,
-    ).astype("float32")
-
+    query_vec = embed_texts([query], task_type="RETRIEVAL_QUERY")
     scores, indices = index.search(query_vec, min(top_k, len(chunks)))
 
     results: list[dict] = []
