@@ -1,3 +1,4 @@
+import { askChatRequest } from "../api.js"; // import api chatbot
 import {
   getActiveDocuments
 } from "./knowledge.js";
@@ -244,6 +245,22 @@ function escapeHTML(value) {
 }
 
 
+function formatMarkdownText(value) {
+  let safe = escapeHTML(value);
+
+  // 1. Ubah **teks** menjadi <strong>teks</strong> (termasuk jika lebih dari 1 baris)
+  safe = safe.replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>");
+
+  // 2. Ubah bullet di awal baris (* atau -), termasuk yang ada spasi/indentasi di depannya
+  safe = safe.replace(/^[ \t]*[\*-][ \t]+/gm, "• ");
+
+  // 3. Bersihkan sisa * tunggal yang masih nyasar (italic *teks*)
+  safe = safe.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+
+  return safe;
+}
+
+
 /* ========================================
    4. MEMBER HEADER
 ======================================== */
@@ -357,8 +374,10 @@ export function initChat() {
   }
 
 
+  let isSending = false;
+
   /* ========================================
-     8. RENDER MESSAGES
+8. RENDER MESSAGES
   ======================================== */
 
   function renderMessages() {
@@ -397,9 +416,49 @@ export function initChat() {
 
       const text = document.createElement("p");
 
-      text.textContent = item.text;
+      text.style.whiteSpace = "pre-line";
+      if (item.sender === "assistant") {
+        text.innerHTML = formatMarkdownText(item.text);
+      } else {
+        text.textContent = item.text;
+      }
 
       bubble.appendChild(text);
+      
+      // Blok sumber rujukan (sourceBox) dihapus dari sini
+      // agar tidak dobel dengan rujukan yang sudah ditulis di jawaban Min.
+
+      // // Tampilkan sumber sitasi (jika ada)
+      // if (item.sender === "assistant" && Array.isArray(item.sources) && item.sources.length > 0) {
+      //   const sourceBox = document.createElement("div");
+      //   sourceBox.className = "chat-sources";
+      //   sourceBox.style.marginTop = "10px";
+      //   sourceBox.style.paddingTop = "8px";
+      //   sourceBox.style.borderTop = "1px solid rgba(0,0,0,0.08)";
+      //   sourceBox.style.fontSize = "12px";
+
+      //   const sourceTitle = document.createElement("strong");
+      //   sourceTitle.textContent = "Sumber rujukan:";
+      //   sourceTitle.style.display = "block";
+      //   sourceTitle.style.marginBottom = "4px";
+      //   sourceBox.appendChild(sourceTitle);
+
+      //   const list = document.createElement("ul");
+      //   list.style.margin = "0";
+      //   list.style.paddingLeft = "18px";
+
+      //   item.sources.forEach(src => {
+      //     const li = document.createElement("li");
+      //     const title = src.title || "-";
+      //     const section = src.section || "-";
+      //     const page = src.page ?? "-";
+      //     li.textContent = `${title} — ${section} (hal. ${page})`;
+      //     list.appendChild(li);
+      //   });
+
+      //   sourceBox.appendChild(list);
+      //   bubble.appendChild(sourceBox);
+      // }
 
       message.appendChild(bubble);
 
@@ -412,65 +471,64 @@ export function initChat() {
 
 
   /* ========================================
-     9. SIMULATED AI RESPONSE
+9 & 10. SEND MESSAGE (RAG API)
   ======================================== */
 
-  function generateResponse() {
-
-    // Temporary response.
-    // Replace with FastAPI request after
-    // RAG pipeline integration.
-
-    return (
-      "Pertanyaan berhasil diterima. " +
-      "Saat ini Tanya Min masih dalam tahap " +
-      "pengembangan frontend. Jawaban berbasis " +
-      "AD/ART akan tersedia setelah integrasi " +
-      "sistem RAG."
-    );
-  }
-
-
-  /* ========================================
-     10. SEND MESSAGE
-  ======================================== */
-
-  function sendMessage() {
+  async function sendMessage() {
 
     const question = chatInput.value.trim();
 
-    if (!question) return;
+    if (!question || isSending) return;
 
     if (isMember && remainingQuota <= 0) {
       return;
     }
 
+    isSending = true;
+
+    // 1. Tambah pesan user
     chatHistory.push({
       role: CURRENT_ROLE,
       sender: "user",
       text: question
     });
 
-    if (isMember) {
-      remainingQuota--;
-    }
-
-    chatHistory.push({
+    // 2. Tambah placeholder loading
+    const loadingEntry = {
       role: CURRENT_ROLE,
       sender: "assistant",
-      text: generateResponse()
-    });
+      text: "HaloMin sedang mencari jawaban dari dokumen resmi...",
+      sources: []
+    };
+    chatHistory.push(loadingEntry);
 
     chatInput.value = "";
+    sendButton.disabled = true;
+    chatInput.disabled = true;
 
     renderMessages();
 
-    updateQuota();
+    try {
+      const data = await askChatRequest(question);
 
-    updateInputState();
+      loadingEntry.text = data.answer || "Maaf, tidak ada jawaban yang dikembalikan.";
+      loadingEntry.sources = Array.isArray(data.sources) ? data.sources : [];
 
-    if (!chatInput.disabled) {
-      chatInput.focus();
+      if (isMember) {
+        remainingQuota--;
+      }
+    } catch (error) {
+      loadingEntry.text = `Gagal mendapatkan jawaban: ${error.message}`;
+      loadingEntry.sources = [];
+    } finally {
+      isSending = false;
+      renderMessages();
+      updateQuota();
+      updateInputState();
+
+      if (!chatInput.disabled) {
+        chatInput.focus();
+      }
     }
   }
 
