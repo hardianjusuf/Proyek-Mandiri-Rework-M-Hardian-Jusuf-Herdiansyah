@@ -54,3 +54,11 @@ export async function loginRequest(username, password) {
 export async function getMeRequest() {
   return apiFetch("/api/auth/me", { method: "GET" });
 }
+
+// API untuk integrasi chatbot
+export async function askChatRequest(question) {
+  return apiFetch("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ question }),
+  });
+}
