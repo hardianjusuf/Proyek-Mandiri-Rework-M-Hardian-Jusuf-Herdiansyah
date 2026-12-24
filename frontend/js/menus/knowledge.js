@@ -70,7 +70,6 @@ function mapBackendDoc(doc) {
     name: doc.title || DOCUMENT_TYPES[doc.category] || "Dokumen",
     filename: doc.filename || doc.file_path?.split(/[/\\]/).pop() || "-",
     version: doc.version ?? 1,
-    period: doc.period || "-",
     uploadedAt: (doc.created_at || doc.uploaded_at || new Date().toISOString()).slice(0, 10),
     active: Boolean(doc.is_active ?? doc.active),
     ingested: Boolean(doc.is_ingested ?? doc.ingested ?? false),
@@ -843,9 +842,6 @@ export function initKnowledge(role) {
     const versionInput =
       form.querySelector("#document-version");
 
-    const periodInput =
-      form.querySelector("#document-period");
-
     const fileInput =
       form.querySelector("#document-file");
 
@@ -902,14 +898,8 @@ export function initKnowledge(role) {
       errorMessage.hidden = true;
 
       const category = categoryInput.value;
-      const period = periodInput.value.trim();
       const file = fileInput.files[0];
       const activate = activateInput.checked;
-
-      if (!period) {
-        showError("Periode dokumen wajib diisi.");
-        return;
-      }
 
       if (!file || !file.name.toLowerCase().endsWith(".pdf")) {
         showError("Silakan pilih file berformat PDF.");
@@ -927,7 +917,7 @@ export function initKnowledge(role) {
 
       try {
         const formData = new FormData();
-        formData.append("title", `${DOCUMENT_TYPES[category]} ${period}`);
+        formData.append("title", `${DOCUMENT_TYPES[category]}`);
         formData.append("category", category);
         formData.append("is_active", String(activate));
         formData.append("file", file);
