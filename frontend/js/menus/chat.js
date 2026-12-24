@@ -26,21 +26,20 @@ const chatHistory = [];
 
 const activeDocument = {
   name: "AD/ART Organisasi",
-  period: "2026–2027"
 };
 
 const QUESTIONS = {
   management: [
     "Apa saja tugas ketua umum?",
     "Bagaimana mekanisme musyawarah?",
-    "Apa hak dan kewajiban anggota?",
-    "Bagaimana prosedur pergantian pengurus?"
+    "Kapan UKM didirikan?",
+    "Apa nama organisasi ini?"
   ],
 
   member: [
-    "Apa hak dan kewajiban anggota?",
+    "Apa nama organisasi ini?",
     "Apa syarat menjadi pengurus?",
-    "Bagaimana mekanisme musyawarah?"
+    "Kapan UKM didirikan?"
   ]
 };
 
@@ -215,14 +214,6 @@ function renderManagementHeader() {
         <div class="chat-source">
 
             <h2>Halo, ${roleName}!</h2>
-
-            <p>
-                ${activeDocument
-      ? `${activeDocument.name}
-                           · Periode ${escapeHTML(activeDocument.period)}`
-      : "Belum ada AD/ART yang aktif"
-    }
-            </p>
 
             <button
                 class="chat-source-link"
@@ -424,7 +415,7 @@ export function initChat() {
       }
 
       bubble.appendChild(text);
-      
+
       // Blok sumber rujukan (sourceBox) dihapus dari sini
       // agar tidak dobel dengan rujukan yang sudah ditulis di jawaban Min.
 
