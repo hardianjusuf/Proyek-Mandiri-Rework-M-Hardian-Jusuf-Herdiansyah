@@ -1,7 +1,10 @@
 import {
   getDocumentsRequest,
   uploadDocumentRequest,
-  ingestDocumentRequest
+  ingestDocumentRequest,
+  activateDocumentRequest,
+  deleteDocumentRequest,
+  downloadDocumentBlob
 } from "../api.js";
 
 /* ========================================
@@ -518,7 +521,7 @@ export function initKnowledge(role) {
      9. ACTIVATE / DEACTIVATE DOCUMENT
   ======================================== */
 
-  function toggleDocumentStatus(item) {
+  async function toggleDocumentStatus(item) {
 
     if (!canManage) return;
 
@@ -536,25 +539,19 @@ export function initKnowledge(role) {
       item.active = false;
 
     } else {
-
       const confirmed = window.confirm(
-        `Aktifkan ${item.name} ` +
-        `versi ${item.version}?\n\n` +
-        "Versi aktif sebelumnya dari " +
-        "jenis dokumen yang sama akan " +
-        "dinonaktifkan."
+        `Aktifkan ${item.name} versi ${item.version}?\n\n` +
+        "Versi aktif sebelumnya dari jenis dokumen yang sama akan dinonaktifkan."
       );
-
       if (!confirmed) return;
 
-      documents.forEach(document => {
-
-        if (document.category === item.category) {
-          document.active = false;
-        }
-      });
-
-      item.active = true;
+      try {
+        await activateDocumentRequest(item.id);
+        await loadDocuments();
+      } catch (error) {
+        window.alert(`Gagal mengaktifkan dokumen: ${error.message}`);
+      }
+      return;
     }
 
     refresh();
@@ -564,83 +561,57 @@ export function initKnowledge(role) {
    10. DELETE DOCUMENT
 ======================================== */
 
-  function deleteDocument(item) {
-
+  async function deleteDocument(item) {
     if (!canManage || item.active) return;
 
     const confirmed = window.confirm(
       `Hapus ${item.name} versi ${item.version}?\n\n` +
       `File: ${item.filename}\n\n` +
-      "Dokumen akan dihapus secara permanen " +
-      "dan tidak dapat dikembalikan."
+      "Dokumen akan dihapus secara permanen dan tidak dapat dikembalikan."
     );
-
     if (!confirmed) return;
 
-    const index = documents.findIndex(
-      document => document.id === item.id
-    );
-
-    if (index === -1) return;
-
-    documents.splice(index, 1);
-
-    refresh();
+    try {
+      await deleteDocumentRequest(item.id);
+      await loadDocuments();
+    } catch (error) {
+      window.alert(`Gagal menghapus dokumen: ${error.message}`);
+    }
   }
-
 
   /* ========================================
      11. PDF ACCESS
   ======================================== */
 
-  function viewPDF(item) {
-
+  async function viewPDF(item) {
     if (!canManage && !item.active) return;
 
-    if (!item.file) {
-
-      window.alert(
-        "File PDF belum tersedia."
-      );
-
-      return;
+    try {
+      const blob = item.file || (await downloadDocumentBlob(item.id));
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch (error) {
+      window.alert(error.message);
     }
-
-    const url = URL.createObjectURL(item.file);
-
-    window.open(
-      url,
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 300000);
   }
 
-  function downloadPDF(item) {
-
+  async function downloadPDF(item) {
     if (!canManage && !item.active) return;
 
-    if (!item.file) return;
-
-    const url = URL.createObjectURL(item.file);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = item.filename;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 1000);
+    try {
+      const blob = item.file || (await downloadDocumentBlob(item.id));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      window.alert(error.message);
+    }
   }
 
 
@@ -756,9 +727,9 @@ export function initKnowledge(role) {
       () => dialog.close()
     );
 
-    viewButton.disabled = !item.file;
+    // viewButton.disabled = !item.file;
 
-    downloadButton.disabled = !item.file;
+    // downloadButton.disabled = !item.file;
 
     actions.append(
       viewButton,
