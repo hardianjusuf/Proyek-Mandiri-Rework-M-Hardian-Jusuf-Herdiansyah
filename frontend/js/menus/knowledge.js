@@ -1,3 +1,8 @@
+import {
+  getDocumentsRequest,
+  uploadDocumentRequest,
+  ingestDocumentRequest
+} from "../api.js";
 
 /* ========================================
    1. DOCUMENT DATA
@@ -5,49 +10,70 @@
 
 // Temporary frontend storage.
 
-const documents = [
-  {
-    id: 1,
-    category: "ad_art",
-    name: "AD/ART Organisasi",
-    filename: "AD_ART_2026.pdf",
-    version: 2,
-    period: "2026–2027",
-    uploadedAt: "2026-12-10",
-    active: true,
-    file: null
-  },
-  {
-    id: 2,
-    category: "administration",
-    name: "Pedoman Administrasi",
-    filename: "Pedoman_Administrasi.pdf",
-    version: 1,
-    period: "2026–2027",
-    uploadedAt: "2026-12-08",
-    active: true,
-    file: null
-  },
-  {
-    id: 3,
-    category: "ad_art",
-    name: "AD/ART Organisasi",
-    filename: "AD_ART_2025.pdf",
-    version: 1,
-    period: "2025–2026",
-    uploadedAt: "2025-12-12",
-    active: false,
-    file: null
-  }
-];
+// const documents = [
+//   {
+//     id: 1,
+//     category: "ad_art",
+//     name: "AD/ART Organisasi",
+//     filename: "AD_ART_2026.pdf",
+//     version: 2,
+//     period: "2026–2027",
+//     uploadedAt: "2026-12-10",
+//     active: true,
+//     file: null
+//   },
+//   {
+//     id: 2,
+//     category: "administration",
+//     name: "Pedoman Administrasi",
+//     filename: "Pedoman_Administrasi.pdf",
+//     version: 1,
+//     period: "2026–2027",
+//     uploadedAt: "2026-12-08",
+//     active: true,
+//     file: null
+//   },
+//   {
+//     id: 3,
+//     category: "ad_art",
+//     name: "AD/ART Organisasi",
+//     filename: "AD_ART_2025.pdf",
+//     version: 1,
+//     period: "2025–2026",
+//     uploadedAt: "2025-12-12",
+//     active: false,
+//     file: null
+//   }
+// ];
+
+// const DOCUMENT_TYPES = {
+//   ad_art: "AD/ART Organisasi",
+//   administration: "Pedoman Administrasi"
+// };
+
+// let nextDocumentId = 4;
+
+let documents = [];
 
 const DOCUMENT_TYPES = {
   ad_art: "AD/ART Organisasi",
   administration: "Pedoman Administrasi"
 };
 
-let nextDocumentId = 4;
-
+function mapBackendDoc(doc) {
+  return {
+    id: doc.id,
+    category: doc.category,
+    name: doc.title || DOCUMENT_TYPES[doc.category] || "Dokumen",
+    filename: doc.filename || doc.file_path?.split(/[/\\]/).pop() || "-",
+    version: doc.version ?? 1,
+    period: doc.period || "-",
+    uploadedAt: (doc.created_at || doc.uploaded_at || new Date().toISOString()).slice(0, 10),
+    active: Boolean(doc.is_active ?? doc.active),
+    ingested: Boolean(doc.is_ingested ?? doc.ingested ?? false),
+    file: null
+  };
+}
 
 /* ========================================
    2. ACTIVE DOCUMENTS
@@ -442,6 +468,13 @@ export function initKnowledge(role) {
 
         if (canManage) {
 
+          const ingestButton = createButton(
+            "Ingest",
+            "secondary",
+            () => handleIngest(item, ingestButton)
+          );
+          actions.appendChild(ingestButton);
+
           const statusButton = createButton(
             item.active
               ? "Nonaktifkan"
@@ -453,6 +486,7 @@ export function initKnowledge(role) {
           );
 
           actions.appendChild(statusButton);
+
           const deleteButton = createButton(
             "Hapus",
             "document-delete",
@@ -905,95 +939,56 @@ export function initKnowledge(role) {
 
     // Save document.
 
-    form.addEventListener("submit", event => {
-
+    form.addEventListener("submit", async event => {
       event.preventDefault();
-
       if (!canManage) return;
 
       errorMessage.hidden = true;
 
       const category = categoryInput.value;
-
       const period = periodInput.value.trim();
-
       const file = fileInput.files[0];
-
       const activate = activateInput.checked;
 
       if (!period) {
-
-        showError(
-          "Periode dokumen wajib diisi."
-        );
-
+        showError("Periode dokumen wajib diisi.");
         return;
       }
 
-      if (
-        !file ||
-        !file.name.toLowerCase().endsWith(".pdf")
-      ) {
-
-        showError(
-          "Silakan pilih file berformat PDF."
-        );
-
+      if (!file || !file.name.toLowerCase().endsWith(".pdf")) {
+        showError("Silakan pilih file berformat PDF.");
         return;
       }
 
-      if (
-        file.size === 0 ||
-        file.size > 20 * 1024 * 1024
-      ) {
-
-        showError(
-          "Ukuran file tidak valid atau " +
-          "melebihi 20 MB."
-        );
-
+      if (file.size === 0 || file.size > 20 * 1024 * 1024) {
+        showError("Ukuran file tidak valid atau melebihi 20 MB.");
         return;
       }
 
-      const version = getNextVersion(category);
+      const submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Mengunggah...";
 
-      if (activate) {
+      try {
+        const formData = new FormData();
+        formData.append("title", `${DOCUMENT_TYPES[category]} ${period}`);
+        formData.append("category", category);
+        formData.append("period", period);
+        formData.append("is_active", String(activate));
+        formData.append("file", file);
 
-        const confirmed = window.confirm(
-          "Dokumen baru akan diaktifkan. " +
-          "Versi aktif sebelumnya dari " +
-          "jenis yang sama akan dinonaktifkan."
-        );
+        await uploadDocumentRequest(formData);
 
-        if (!confirmed) return;
-
-        documents.forEach(item => {
-
-          if (item.category === category) {
-            item.active = false;
-          }
-        });
+        activeFilter = "all";
+        updateFilterButtons();
+        dialog.close();
+        await loadDocuments();
+      } catch (error) {
+        showError(error.message || "Gagal mengunggah dokumen.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Simpan Dokumen";
       }
-
-      documents.push({
-        id: nextDocumentId++,
-        category: category,
-        name: DOCUMENT_TYPES[category],
-        filename: file.name,
-        version: version,
-        period: period,
-        uploadedAt: today(),
-        active: activate,
-        file: file
-      });
-
-      activeFilter = "all";
-
-      updateFilterButtons();
-
-      dialog.close();
-
-      refresh();
     });
 
     updateVersion();
@@ -1046,8 +1041,8 @@ export function initKnowledge(role) {
 
 
   /* ========================================
-     17. REFRESH
-  ======================================== */
+      17. REFRESH & LOAD API
+   ======================================== */
 
   function refresh() {
 
@@ -1056,5 +1051,45 @@ export function initKnowledge(role) {
     renderDocuments();
   }
 
-  refresh();
+  async function loadDocuments() {
+    documentList.replaceChildren(
+      createElement("div", "knowledge-empty", "Memuat daftar dokumen...")
+    );
+
+    try {
+      const data = await getDocumentsRequest();
+      const list = Array.isArray(data) ? data : (data.documents || data.items || []);
+      documents = list.map(mapBackendDoc);
+    } catch (error) {
+      documentList.replaceChildren(
+        createElement("div", "knowledge-empty", `Gagal memuat dokumen: ${error.message}`)
+      );
+      return;
+    }
+
+    refresh();
+  }
+
+  async function handleIngest(item, button) {
+    const confirmed = window.confirm(
+      `Jalankan proses Ingest (chunking & embedding FAISS) untuk ${item.name} versi ${item.version}?`
+    );
+    if (!confirmed) return;
+
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Memproses...";
+
+    try {
+      await ingestDocumentRequest(item.id);
+      window.alert(`Ingest berhasil untuk ${item.name}!`);
+      await loadDocuments();
+    } catch (error) {
+      window.alert(`Gagal melakukan ingest: ${error.message}`);
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+
+  loadDocuments();
 }
