@@ -1,7 +1,8 @@
 # Router endpoint manajemen dokumen pengetahuan (AD/ART & Pedoman Administrasi)
 # dengan pembatasan hak akses berbasis role (RBAC).
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from pathlib import Path
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -59,7 +60,7 @@ def set_active_document(
 ):
     return activate_document(db, document_id)
 
-
+# endpoint untuk download document
 @router.get("/{document_id}/download")
 def download_knowledge_document(
     document_id: int,
@@ -73,6 +74,30 @@ def download_knowledge_document(
         media_type="application/pdf",
         filename=doc.filename,
     )
+
+
+# endpoint untuk hapus document
+@router.delete("/{document_id}")
+def delete_knowledge_document(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["ketua", "sekretaris"])),
+):
+    doc = get_document_by_id(db, document_id)
+    if doc.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Nonaktifkan dokumen terlebih dahulu sebelum menghapus.",
+        )
+
+    file_path = resolve_document_path(doc)
+    if file_path.exists():
+        file_path.unlink()
+
+    db.delete(doc)
+    db.commit()
+    return {"message": "Dokumen berhasil dihapus."}
+
 
 # Endpoint untuk menjalankan pipeline ingestion (ekstrak PDF -> chunking -> embedding -> FAISS) per dokumen
 @router.post("/{document_id}/ingest")
