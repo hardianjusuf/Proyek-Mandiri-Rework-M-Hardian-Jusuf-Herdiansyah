@@ -451,9 +451,7 @@ export function initKnowledge(role) {
         const metadata = createElement(
           "p",
           "document-metadata",
-          `Versi ${item.version} · ` +
-          `Periode ${item.period} · ` +
-          formatDate(item.uploadedAt)
+          `Versi ${item.version} · ` + formatDate(item.uploadedAt)
         );
 
         const actions = createElement(
@@ -658,7 +656,6 @@ export function initKnowledge(role) {
       ["Nama Dokumen", item.name],
       ["Nama File", item.filename],
       ["Versi", item.version],
-      ["Periode", item.period],
       [
         "Tanggal Upload",
         formatDate(item.uploadedAt)
@@ -773,18 +770,6 @@ export function initKnowledge(role) {
                 </option>
 
             </select>
-
-            <label for="document-period">
-                Periode Dokumen
-            </label>
-
-            <input
-                type="text"
-                id="document-period"
-                placeholder="Contoh: 2026–2027"
-                maxlength="30"
-                required
-            >
 
             <label for="document-version">
                 Versi Dokumen
@@ -944,7 +929,6 @@ export function initKnowledge(role) {
         const formData = new FormData();
         formData.append("title", `${DOCUMENT_TYPES[category]} ${period}`);
         formData.append("category", category);
-        formData.append("period", period);
         formData.append("is_active", String(activate));
         formData.append("file", file);
 
