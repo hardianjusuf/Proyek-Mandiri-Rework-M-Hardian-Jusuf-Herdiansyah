@@ -81,3 +81,30 @@ export async function ingestDocumentRequest(documentId) {
     method: "POST",
   });
 }
+
+export async function activateDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}/activate`, {
+    method: "PATCH",
+  });
+}
+
+export async function deleteDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function downloadDocumentBlob(documentId) {
+  const token = getToken();
+  const response = await fetch(`/api/documents/${documentId}/download`, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.detail || "Gagal mengunduh file PDF.");
+  }
+
+  return response.blob();
+}
