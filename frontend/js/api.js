@@ -62,3 +62,22 @@ export async function askChatRequest(question) {
     body: JSON.stringify({ question }),
   });
 }
+
+
+// API untuk manage document
+export async function getDocumentsRequest() {
+  return apiFetch("/api/documents", { method: "GET" });
+}
+
+export async function uploadDocumentRequest(formData) {
+  return apiFetch("/api/documents/upload", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function ingestDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}/ingest`, {
+    method: "POST",
+  });
+}
