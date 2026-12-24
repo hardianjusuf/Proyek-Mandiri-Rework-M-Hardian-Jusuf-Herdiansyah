@@ -754,6 +754,15 @@ export function initKnowledge(role) {
     form.className = "knowledge-upload-form";
 
     form.innerHTML = `
+
+            <label for="document-title">Nama Dokumen</label>
+            <input
+                type="text"
+                id="document-title"
+                placeholder="Contoh: AD/ART UKM AI-EG Revisi 2026"
+                required
+            />
+
             <label for="document-category">
                 Jenis Dokumen
             </label>
@@ -836,6 +845,8 @@ export function initKnowledge(role) {
 
     dialog.appendChild(form);
 
+    const titleInput = form.querySelector("#document-title");
+
     const categoryInput =
       form.querySelector("#document-category");
 
@@ -897,6 +908,11 @@ export function initKnowledge(role) {
 
       errorMessage.hidden = true;
 
+      const customTitle = titleInput.value.trim();
+      if (!customTitle) {
+        showError("Nama dokumen wajib diisi.");
+        return;
+      }
       const category = categoryInput.value;
       const file = fileInput.files[0];
       const activate = activateInput.checked;
@@ -917,7 +933,7 @@ export function initKnowledge(role) {
 
       try {
         const formData = new FormData();
-        formData.append("title", `${DOCUMENT_TYPES[category]}`);
+        formData.append("title", customTitle);
         formData.append("category", category);
         formData.append("is_active", String(activate));
         formData.append("file", file);
