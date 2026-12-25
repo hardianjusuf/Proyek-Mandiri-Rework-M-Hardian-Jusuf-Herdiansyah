@@ -54,3 +54,57 @@ export async function loginRequest(username, password) {
 export async function getMeRequest() {
   return apiFetch("/api/auth/me", { method: "GET" });
 }
+
+// API untuk integrasi chatbot
+export async function askChatRequest(question) {
+  return apiFetch("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ question }),
+  });
+}
+
+
+// API untuk manage document
+export async function getDocumentsRequest() {
+  return apiFetch("/api/documents", { method: "GET" });
+}
+
+export async function uploadDocumentRequest(formData) {
+  return apiFetch("/api/documents/upload", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function ingestDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}/ingest`, {
+    method: "POST",
+  });
+}
+
+export async function activateDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}/activate`, {
+    method: "PATCH",
+  });
+}
+
+export async function deleteDocumentRequest(documentId) {
+  return apiFetch(`/api/documents/${documentId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function downloadDocumentBlob(documentId) {
+  const token = getToken();
+  const response = await fetch(`/api/documents/${documentId}/download`, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.detail || "Gagal mengunduh file PDF.");
+  }
+
+  return response.blob();
+}

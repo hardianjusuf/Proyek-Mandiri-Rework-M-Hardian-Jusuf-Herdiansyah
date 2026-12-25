@@ -2,6 +2,8 @@ import { getActiveDocuments } from "./knowledge.js";
 import { batchHistory } from "./extraction.js";
 import { CURRENT_ROLE, ROLE_NAMES, PERMISSIONS, hasPermission } from "../core/rbac.js";
 
+import { getDocumentsRequest } from "../api.js";
+
 
 function escapeHTML(value) {
 
@@ -36,6 +38,9 @@ export function getArchives() {
 }
 
 export function renderDashboard() {
+
+    setTimeout(loadActiveDocumentsSummary, 0);
+
     const archives = getArchives();
 
     const incomingCount = archives.filter(
@@ -52,14 +57,6 @@ export function renderDashboard() {
 
 
     const activeDocuments = getActiveDocuments();
-
-    const activeADART = activeDocuments.find(
-        item => item.category === "ad_art"
-    );
-
-    const activeAdministration = activeDocuments.find(
-        item => item.category === "administration"
-    );
 
     // Check if the user has permission to view recent letters
     const canViewRecentLetters = hasPermission(
@@ -124,17 +121,9 @@ export function renderDashboard() {
             <div class="card">
                 <div class="stat-icon">📖</div>
                 <small>AD/ART Aktif</small>
-                <div class="stat">
-                    ${activeADART
-            ? escapeHTML(activeADART.period)
-            : "—"
-        }
-                </div>
-                <small class="document-status">
-                    ${activeADART
-            ? `Aktif · Versi ${activeADART.version}`
-            : "Belum ada dokumen aktif"
-        }
+                <div class="stat" id="dashboard-adart-stat">—</div>
+                <small class="document-status" id="dashboard-adart-status">
+                    Memuat status dokumen...
                 </small>
             </div>
 
@@ -143,19 +132,10 @@ export function renderDashboard() {
 
             <div class="card">
                 <div class="stat-icon">📄</div>
-
                 <small>Pedoman Administrasi</small>
-                <div class="stat">
-                    ${activeAdministration
-            ? escapeHTML(activeAdministration.period)
-            : "—"
-        }
-                </div>
-                <small class="document-status">
-                    ${activeAdministration
-            ? `Aktif · Versi ${activeAdministration.version}`
-            : "Belum ada dokumen aktif"
-        }
+                <div class="stat" id="dashboard-admin-stat">—</div>
+                <small class="document-status" id="dashboard-admin-status">
+                    Memuat status dokumen...
                 </small>
             </div>
         </div>
@@ -260,4 +240,44 @@ export function renderDashboard() {
         ` : ""}
 
     `;
+}
+
+async function loadActiveDocumentsSummary() {
+    const adartStat = document.getElementById("dashboard-adart-stat");
+    const adartStatus = document.getElementById("dashboard-adart-status");
+    const adminStat = document.getElementById("dashboard-admin-stat");
+    const adminStatus = document.getElementById("dashboard-admin-status");
+
+    if (!adartStat && !adminStat) return;
+
+    try {
+        const data = await getDocumentsRequest();
+        const list = Array.isArray(data) ? data : (data.documents || data.items || []);
+
+        const activeADART = list.find(doc => doc.category === "ad_art" && (doc.is_active ?? doc.active));
+        const activeAdmin = list.find(doc => doc.category === "administration" && (doc.is_active ?? doc.active));
+
+        if (adartStat && adartStatus) {
+            if (activeADART) {
+                adartStat.textContent = activeADART.title || activeADART.filename || "AD/ART Organisasi";
+                adartStatus.textContent = `Aktif · Versi ${activeADART.version ?? 1}`;
+            } else {
+                adartStat.textContent = "—";
+                adartStatus.textContent = "Belum ada dokumen aktif";
+            }
+        }
+
+        if (adminStat && adminStatus) {
+            if (activeAdmin) {
+                adminStat.textContent = activeAdmin.title || activeAdmin.filename || "Pedoman Administrasi";
+                adminStatus.textContent = `Aktif · Versi ${activeAdmin.version ?? 1}`;
+            } else {
+                adminStat.textContent = "—";
+                adminStatus.textContent = "Belum ada dokumen aktif";
+            }
+        }
+    } catch (error) {
+        if (adartStatus) adartStatus.textContent = "Gagal memuat dokumen";
+        if (adminStatus) adminStatus.textContent = "Gagal memuat dokumen";
+    }
 }
