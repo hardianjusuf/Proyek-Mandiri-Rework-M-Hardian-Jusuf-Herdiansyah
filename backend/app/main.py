@@ -5,7 +5,7 @@ from app.core.database import init_db
 from app.routers.auth import router as auth_router
 from app.routers.auth import router as auth_router
 from app.routers.document import router as document_router
-from app.routers import chat
+from app.routers import chat, letter
 
 app = FastAPI(title='HaloMin', version='0.1.0')
 
@@ -19,6 +19,7 @@ def health():
 app.include_router(auth_router)
 app.include_router(document_router)
 app.include_router(chat.router)
+app.include_router(letter.router)
 
 
 # Baris ini yang membuat frontend langsung tampil saat membuka http://127.0.0.1:8000/
