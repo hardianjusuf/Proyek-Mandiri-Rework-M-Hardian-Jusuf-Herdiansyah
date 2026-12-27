@@ -108,3 +108,44 @@ export async function downloadDocumentBlob(documentId) {
 
   return response.blob();
 }
+
+// API untuk arsip & ekstraksi surat (letters)
+export async function extractLetterRequest(formData) {
+  return apiFetch("/api/letters/extract", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function archiveLetterRequest(formData) {
+  return apiFetch("/api/letters", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function getLettersRequest(letterType = "") {
+  const query = letterType ? `?letter_type=${encodeURIComponent(letterType)}` : "";
+  return apiFetch(`/api/letters${query}`, { method: "GET" });
+}
+
+export async function deleteLetterRequest(letterId) {
+  return apiFetch(`/api/letters/${letterId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function downloadLetterBlob(letterId) {
+  const token = getToken();
+  const response = await fetch(`/api/letters/${letterId}/download`, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.detail || "Gagal mengunduh file arsip surat.");
+  }
+
+  return response.blob();
+}

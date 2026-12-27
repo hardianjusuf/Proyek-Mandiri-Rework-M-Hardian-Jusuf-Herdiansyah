@@ -1,10 +1,14 @@
-
-import { batchHistory } from "./extraction.js";
+import {
+  apiFetch,
+  getLettersRequest,
+  deleteLetterRequest,
+  downloadLetterBlob
+} from "../api.js";
 import { PERMISSIONS, hasPermission } from "../core/rbac.js";
 
 
 /* ========================================
-   1. RENDER PAGE
+1. RENDER PAGE
 ======================================== */
 
 export function renderArchive() {
@@ -149,7 +153,7 @@ export function renderArchive() {
 
 
 /* ========================================
-   2. INITIALIZATION
+2. INITIALIZATION
 ======================================== */
 
 export function initArchive() {
@@ -162,17 +166,26 @@ export function initArchive() {
   const resetButton = $("reset-archive");
 
   let activeFilter = "all";
+  let archivesData = [];
 
 
   /* ========================================
-     3. DATA
+3. DATA (FROM BACKEND API)
   ======================================== */
 
+  async function fetchArchives() {
+    content.innerHTML = `<div class="archive-empty">Memuat data arsip...</div>`;
+
+    try {
+      archivesData = await getLettersRequest();
+      refresh();
+    } catch (err) {
+      content.innerHTML = `<div class="archive-empty">${err.message || "Gagal memuat arsip surat."}</div>`;
+    }
+  }
+
   function getArchives() {
-    return batchHistory.filter(item =>
-      item.status === "Diarsipkan" &&
-      !item.archiveDeleted
-    );
+    return archivesData;
   }
 
   function getFilteredArchives() {
@@ -183,26 +196,24 @@ export function initArchive() {
 
     return getArchives().filter(item => {
 
-      const details = item.details || {};
-
       const matchesType =
         activeFilter === "all" ||
         (
           activeFilter === "incoming" &&
-          item.type === "Surat Masuk"
+          item.letter_type === "Surat Masuk"
         ) ||
         (
           activeFilter === "outgoing" &&
-          item.type === "Surat Keluar"
+          item.letter_type === "Surat Keluar"
         );
 
       const searchableText = [
-        item.agendaNumber,
-        item.archiveName,
-        item.type,
-        details.letterNumber,
-        details.party,
-        details.subject
+        item.agenda_number,
+        item.archive_name,
+        item.letter_type,
+        item.letter_number,
+        item.party,
+        item.subject
       ].join(" ").toLowerCase();
 
       return matchesType &&
@@ -212,7 +223,7 @@ export function initArchive() {
 
 
   /* ========================================
-     4. STATISTICS
+4. STATISTICS
   ======================================== */
 
   function updateStatistics() {
@@ -224,24 +235,24 @@ export function initArchive() {
 
     $("archive-incoming").textContent =
       archives.filter(item =>
-        item.type === "Surat Masuk"
+        item.letter_type === "Surat Masuk"
       ).length;
 
     $("archive-outgoing").textContent =
       archives.filter(item =>
-        item.type === "Surat Keluar"
+        item.letter_type === "Surat Keluar"
       ).length;
 
     exportButton.disabled = archives.length === 0;
 
     if (resetButton) {
-      resetButton.disabled = batchHistory.length === 0;
+      resetButton.disabled = archives.length === 0;
     }
   }
 
 
   /* ========================================
-     5. RENDER TABLE
+5. RENDER TABLE
   ======================================== */
 
   function renderTable() {
@@ -293,19 +304,16 @@ export function initArchive() {
 
     const tbody = table.querySelector("tbody");
 
-    [...archives].reverse().forEach(item => {
-
-      const details = item.details || {};
+    archives.forEach(item => {
 
       const row = document.createElement("tr");
 
       const values = [
-        String(item.agendaNumber || "")
-          .padStart(3, "0"),
-        details.letterDate,
-        details.letterNumber,
-        details.party,
-        details.subject
+        String(item.agenda_number || "").padStart(3, "0"),
+        item.letter_date,
+        item.letter_number,
+        item.party,
+        item.subject
       ];
 
       values.forEach(value => {
@@ -323,11 +331,11 @@ export function initArchive() {
       const badge = document.createElement("span");
 
       badge.className =
-        item.type === "Surat Masuk"
+        item.letter_type === "Surat Masuk"
           ? "archive-badge incoming"
           : "archive-badge outgoing";
 
-      badge.textContent = item.type;
+      badge.textContent = item.letter_type;
 
       typeCell.appendChild(badge);
 
@@ -366,7 +374,6 @@ export function initArchive() {
 
 
       // PDF Column
-
       const pdfCell = document.createElement("td");
 
       const pdfButton = document.createElement("button");
@@ -374,8 +381,6 @@ export function initArchive() {
       pdfButton.className = "archive-pdf";
 
       pdfButton.textContent = "Lihat PDF";
-
-      pdfButton.disabled = !item.file;
 
       pdfButton.addEventListener("click", () => {
         viewPDF(item);
@@ -394,13 +399,12 @@ export function initArchive() {
     content.appendChild(wrapper);
   }
 
+
   /* ========================================
-     6. VIEW ARCHIVE
+6. VIEW ARCHIVE
   ======================================== */
 
   function viewArchive(item) {
-
-    const details = item.details || {};
 
     const dialog = document.createElement("dialog");
 
@@ -413,25 +417,25 @@ export function initArchive() {
     dialog.appendChild(title);
 
     const fields = [
-      ["Jenis Surat", item.type],
-      ["No. Agenda", item.agendaNumber],
-      ["Tanggal Surat", details.letterDate],
-      ["No. Surat", details.letterNumber],
+      ["Jenis Surat", item.letter_type],
+      ["No. Agenda", item.agenda_number],
+      ["Tanggal Surat", item.letter_date],
+      ["No. Surat", item.letter_number],
       [
-        item.type === "Surat Masuk"
+        item.letter_type === "Surat Masuk"
           ? "Pengirim"
           : "Dikirim Kepada",
-        details.party
+        item.party
       ],
-      ["Perihal", details.subject],
-      ["File Surat", item.archiveName]
+      ["Perihal", item.subject],
+      ["File Surat", item.archive_name]
     ];
 
-    if (item.type === "Surat Masuk") {
+    if (item.letter_type === "Surat Masuk") {
 
       fields.splice(2, 0, [
         "Tanggal Terima",
-        details.receivedDate
+        item.received_date
       ]);
     }
 
@@ -477,53 +481,51 @@ export function initArchive() {
     dialog.showModal();
   }
 
+
   /* ========================================
-     7. VIEW PDF
+7. VIEW PDF (API DOWNLOAD BLOB)
   ======================================== */
-  function viewPDF(item) {
 
-    if (!item.file || item.file.size === 0) {
-      window.alert("File PDF tidak tersedia.");
-      return;
+  async function viewPDF(item) {
+    try {
+      const pdfBlob = await downloadLetterBlob(item.id);
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+
+      window.open(pdfUrl, "_blank", "noopener,noreferrer");
+
+      // Bersihkan URL sementara setelah 5 menit.
+      setTimeout(() => {
+        URL.revokeObjectURL(pdfUrl);
+      }, 300000);
+    } catch (err) {
+      window.alert(err.message || "File PDF tidak tersedia.");
     }
-
-    const pdfBlob = new Blob(
-      [item.file],
-      { type: "application/pdf" }
-    );
-
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-
-    window.open(pdfUrl, "_blank", "noopener,noreferrer");
-
-    // Bersihkan URL sementara setelah 5 menit.
-    setTimeout(() => {
-      URL.revokeObjectURL(pdfUrl);
-    }, 300000);
   }
 
 
   /* ========================================
-     8. DELETE ARCHIVE
+8. DELETE ARCHIVE (API SOFT DELETE)
   ======================================== */
 
-  function deleteArchive(item) {
+  async function deleteArchive(item) {
 
     const confirmed = window.confirm(
-      "Apakah Anda yakin ingin menghapus surat ini?"
+      `Apakah Anda yakin ingin menghapus surat "${item.archive_name}"?`
     );
 
     if (!confirmed) return;
 
-    // Soft delete agar nomor agenda tidak digunakan ulang.
-    item.archiveDeleted = true;
-
-    refresh();
+    try {
+      await deleteLetterRequest(item.id);
+      await fetchArchives();
+    } catch (err) {
+      window.alert(err.message || "Gagal menghapus surat.");
+    }
   }
 
 
   /* ========================================
-     9. EXPORT CSV
+9. EXPORT CSV
   ======================================== */
 
   function escapeCSV(value) {
@@ -559,18 +561,15 @@ export function initArchive() {
 
     archives.forEach(item => {
 
-      const details = item.details || {};
-
       rows.push([
-        String(item.agendaNumber || "")
-          .padStart(3, "0"),
-        item.type,
-        details.receivedDate || "",
-        details.letterDate,
-        details.letterNumber,
-        details.party,
-        details.subject,
-        item.archiveName
+        String(item.agenda_number || "").padStart(3, "0"),
+        item.letter_type,
+        item.received_date || "",
+        item.letter_date,
+        item.letter_number,
+        item.party,
+        item.subject,
+        item.archive_name
       ]);
     });
 
@@ -601,52 +600,53 @@ export function initArchive() {
 
 
   /* ========================================
-     10. RESET ALL ARCHIVES
+10. RESET ALL ARCHIVES (API DELETE /reset/all)
   ======================================== */
 
-  function resetArchives() {
+  async function resetArchives() {
 
     if (!hasPermission(PERMISSIONS.RESET_ARCHIVE)) {
       return;
     }
 
-    if (!batchHistory.length) return;
+    if (!archivesData.length) return;
 
     const confirmation = window.prompt(
-      "Reset akan menghapus seluruh data simulasi " +
-      "arsip dan riwayat batch.\n\n" +
+      "Reset akan menghapus seluruh arsip surat dari database.\n\n" +
       "Pastikan metadata telah diekspor.\n\n" +
       "Ketik RESET untuk melanjutkan."
     );
 
     if (confirmation !== "RESET") return;
 
-    batchHistory.splice(0, batchHistory.length);
+    try {
+      await apiFetch("/api/letters/reset/all", { method: "DELETE" });
 
-    activeFilter = "all";
+      activeFilter = "all";
+      searchInput.value = "";
 
-    searchInput.value = "";
+      document.querySelectorAll(".archive-filter")
+        .forEach(button => {
+          button.classList.toggle(
+            "active",
+            button.dataset.filter === "all"
+          );
+        });
 
-    document.querySelectorAll(".archive-filter")
-      .forEach(button => {
+      await fetchArchives();
 
-        button.classList.toggle(
-          "active",
-          button.dataset.filter === "all"
-        );
-      });
-
-    refresh();
-
-    window.alert(
-      "Data simulasi berhasil di-reset. " +
-      "Penomoran agenda dimulai kembali dari 001."
-    );
+      window.alert(
+        "Seluruh arsip berhasil di-reset. " +
+        "Penomoran agenda dimulai kembali dari 001."
+      );
+    } catch (err) {
+      window.alert(err.message || "Gagal mereset arsip surat.");
+    }
   }
 
 
   /* ========================================
-     11. EVENT LISTENERS
+11. EVENT LISTENERS
   ======================================== */
 
   document.querySelectorAll(".archive-filter")
@@ -677,7 +677,7 @@ export function initArchive() {
 
 
   /* ========================================
-     12. REFRESH
+12. REFRESH
   ======================================== */
 
   function refresh() {
@@ -685,5 +685,5 @@ export function initArchive() {
     renderTable();
   }
 
-  refresh();
+  fetchArchives();
 }

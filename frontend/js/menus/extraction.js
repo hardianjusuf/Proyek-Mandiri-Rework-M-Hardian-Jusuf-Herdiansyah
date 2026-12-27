@@ -1,3 +1,7 @@
+import {
+    extractLetterRequest,
+    archiveLetterRequest
+} from "../api.js";
 
 /* ========================================
    EXTRACTION PAGE
@@ -104,33 +108,6 @@ export function renderExtraction() {
                     <p id="file-name" class="muted">
                         Belum ada dokumen dipilih
                     </p>
-
-                </div>
-
-                <!-- Temporary Simulation Control -->
-                <div class="simulation-control">
-
-                    <label for="simulation-type">
-                        Jenis dokumen simulasi
-                    </label>
-
-                    <select id="simulation-type">
-                        <option value="incoming">
-                            Surat dari BEM kepada UKM AI Engineer
-                        </option>
-
-                        <option value="outgoing">
-                            Surat dari UKM AI Engineer kepada BEM
-                        </option>
-
-                        <option value="unknown">
-                            Surat dengan kop tidak jelas
-                        </option>
-                    </select>
-
-                    <small>
-                        Khusus pengujian UI sebelum integrasi backend.
-                    </small>
 
                 </div>
 
@@ -354,17 +331,9 @@ export function initExtraction() {
 
     function today() {
         const date = new Date();
-
         const year = date.getFullYear();
-
-        const month = String(
-            date.getMonth() + 1
-        ).padStart(2, "0");
-
-        const day = String(
-            date.getDate()
-        ).padStart(2, "0");
-
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
         return `${year}-${month}-${day}`;
     }
 
@@ -375,18 +344,13 @@ export function initExtraction() {
 
     document.querySelectorAll(".extraction-tab")
         .forEach((button) => {
-
             button.addEventListener("click", () => {
-
                 document.querySelectorAll(".extraction-tab")
-                    .forEach((tab) => {
-                        tab.classList.remove("active");
-                    });
+                    .forEach((tab) => tab.classList.remove("active"));
 
                 button.classList.add("active");
 
                 const tab = button.dataset.tab;
-
                 $("upload-panel").hidden = tab !== "upload";
                 $("history-panel").hidden = tab !== "history";
 
@@ -402,7 +366,6 @@ export function initExtraction() {
     ==================================== */
 
     function resetReview() {
-
         detectedType = null;
         currentHistory = null;
 
@@ -417,20 +380,13 @@ export function initExtraction() {
         $("received-date-field").hidden = true;
         $("received-date").required = false;
 
-        $("party-label").textContent =
-            "Pengirim / Dikirim kepada";
-
+        $("party-label").textContent = "Pengirim / Dikirim kepada";
         $("review-description").textContent =
             "Formulir aktif setelah dokumen berhasil diproses dan divalidasi.";
 
-        $("agenda-number").textContent =
-            "Dibuat otomatis saat penyimpanan";
-
-        $("archive-file-name").textContent =
-            "Menunggu dokumen";
-
-        $("archive-file-description").textContent =
-            "Preview nama file otomatis";
+        $("agenda-number").textContent = "Dibuat otomatis saat penyimpanan";
+        $("archive-file-name").textContent = "Menunggu dokumen";
+        $("archive-file-description").textContent = "Preview nama file otomatis";
 
         $("save-message").hidden = true;
         saveButton.textContent = "Simpan ke Arsip";
@@ -442,17 +398,11 @@ export function initExtraction() {
     ==================================== */
 
     function selectMode(mode) {
-
         selectedMode = mode;
 
         document.querySelectorAll(".letter-option")
             .forEach((button) => {
-
-                button.classList.toggle(
-                    "active",
-                    button.dataset.type === mode
-                );
-
+                button.classList.toggle("active", button.dataset.type === mode);
             });
 
         message.hidden = true;
@@ -461,17 +411,10 @@ export function initExtraction() {
 
     document.querySelectorAll(".letter-option")
         .forEach((button) => {
-
             button.addEventListener("click", () => {
                 selectMode(button.dataset.type);
             });
-
         });
-
-    $("simulation-type").addEventListener("change", () => {
-        message.hidden = true;
-        resetReview();
-    });
 
 
     /* ====================================
@@ -479,10 +422,8 @@ export function initExtraction() {
     ==================================== */
 
     function showMessage(type, title, description) {
-
         message.hidden = false;
         message.className = `extraction-message ${type}`;
-
         message.replaceChildren();
 
         const heading = document.createElement("strong");
@@ -500,48 +441,28 @@ export function initExtraction() {
     ==================================== */
 
     function handleFile(file) {
-
         selectedFile = null;
-
         processButton.disabled = true;
-
-        $("file-name").textContent =
-            "Belum ada dokumen dipilih";
-
+        $("file-name").textContent = "Belum ada dokumen dipilih";
         message.hidden = true;
-
         resetReview();
 
         if (!file) return;
 
         if (!file.name.toLowerCase().endsWith(".pdf")) {
-
-            showMessage(
-                "error",
-                "Format file tidak valid",
-                "Dokumen harus berformat PDF."
-            );
-
+            showMessage("error", "Format file tidak valid", "Dokumen harus berformat PDF.");
             fileInput.value = "";
             return;
         }
 
         if (file.size === 0 || file.size > 5 * 1024 * 1024) {
-
-            showMessage(
-                "error",
-                "Ukuran file tidak valid",
-                "File tidak boleh kosong atau melebihi 5 MB."
-            );
-
+            showMessage("error", "Ukuran file tidak valid", "File tidak boleh kosong atau melebihi 5 MB.");
             fileInput.value = "";
             return;
         }
 
         selectedFile = file;
-
         $("file-name").textContent = file.name;
-
         processButton.disabled = false;
     }
 
@@ -550,142 +471,103 @@ export function initExtraction() {
        FILE PICKER & DRAG DROP
     ==================================== */
 
-    $("select-file").addEventListener("click", () => {
-        fileInput.click();
-    });
-
-    fileInput.addEventListener("change", () => {
-        handleFile(fileInput.files[0]);
-    });
+    $("select-file").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
 
     dropZone.addEventListener("dragover", (event) => {
-
         event.preventDefault();
         dropZone.classList.add("dragover");
-
     });
 
-    dropZone.addEventListener("dragleave", () => {
-
-        dropZone.classList.remove("dragover");
-
-    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
 
     dropZone.addEventListener("drop", (event) => {
-
         event.preventDefault();
-
         dropZone.classList.remove("dragover");
-
         fileInput.value = "";
-
         handleFile(event.dataTransfer.files[0]);
-
     });
 
 
     /* ====================================
-       MOCK DOCUMENT CLASSIFICATION
+       PROCESS DOCUMENT (API /extract)
     ==================================== */
 
-    function classifyDocument() {
-
-        // Temporary simulation.
-        // Replace with backend API later.
-
-        return $("simulation-type").value;
-    }
-
-
-    /* ====================================
-       PROCESS DOCUMENT
-    ==================================== */
-
-    processButton.addEventListener("click", () => {
-
+    processButton.addEventListener("click", async () => {
         if (!selectedFile) return;
 
         resetReview();
 
-        const classification = classifyDocument();
+        processButton.disabled = true;
+        processButton.textContent = "Memproses PDF...";
+        showMessage("info", "Sedang mengekstrak...", "AI sedang membaca isi dan kop surat PDF.");
 
-        // Unknown document type
-        if (classification === "unknown") {
+        try {
+            const formData = new FormData();
+            formData.append("file", selectedFile);
 
-            showMessage(
-                "warning",
-                "Jenis surat belum dapat dipastikan",
-                "Identitas pengirim tidak dikenali dengan jelas. Konfirmasi jenis surat untuk melanjutkan."
-            );
+            const extracted = await extractLetterRequest(formData);
+            const classification = extracted.letter_type || "unknown";
 
-            const actions = document.createElement("div");
-            actions.className = "message-actions";
+            // Unknown document type
+            if (classification === "unknown") {
+                showMessage(
+                    "warning",
+                    "Jenis surat belum dapat dipastikan",
+                    "Identitas pengirim tidak dikenali dengan jelas. Konfirmasi jenis surat untuk melanjutkan."
+                );
 
-            ["incoming", "outgoing"].forEach((type) => {
+                const actions = document.createElement("div");
+                actions.className = "message-actions";
 
-                const button = document.createElement("button");
-
-                button.type = "button";
-                button.className = "secondary";
-
-                button.textContent =
-                    `Konfirmasi ${LETTER_TYPES[type]}`;
-
-                button.addEventListener("click", () => {
-
-                    selectMode(type);
-                    activateReview(type, true);
-
+                ["incoming", "outgoing"].forEach((type) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "secondary";
+                    button.textContent = `Konfirmasi ${LETTER_TYPES[type]}`;
+                    button.addEventListener("click", () => {
+                        selectMode(type);
+                        activateReview(type, true, null, extracted);
+                    });
+                    actions.append(button);
                 });
 
-                actions.append(button);
+                message.append(actions);
+                return;
+            }
 
-            });
+            // Manual mode mismatch
+            if (selectedMode !== "auto" && selectedMode !== classification) {
+                showMessage(
+                    "error",
+                    "Jenis surat tidak sesuai",
+                    `Anda memilih ${LETTER_TYPES[selectedMode]}, tetapi dokumen ini terindikasi sebagai ${LETTER_TYPES[classification]}. Silakan perbaiki pilihan jenis surat.`
+                );
 
-            message.append(actions);
+                const changeButton = document.createElement("button");
+                changeButton.type = "button";
+                changeButton.className = "secondary";
+                changeButton.textContent = `Ganti ke ${LETTER_TYPES[classification]}`;
+                changeButton.addEventListener("click", () => {
+                    selectMode(classification);
+                    activateReview(classification, false, null, extracted);
+                });
 
-            return;
+                message.append(changeButton);
+                return;
+            }
+
+            // Valid manual mode or Auto Detect
+            activateReview(classification, false, null, extracted);
+        } catch (err) {
+            showMessage("error", "Ekstraksi gagal", err.message || "Gagal memproses dokumen PDF.");
+        } finally {
+            processButton.disabled = !selectedFile;
+            processButton.textContent = "Proses Dokumen";
         }
-
-        // Manual mode mismatch
-        if (
-            selectedMode !== "auto" &&
-            selectedMode !== classification
-        ) {
-
-            showMessage(
-                "error",
-                "Jenis surat tidak sesuai",
-                `Anda memilih ${LETTER_TYPES[selectedMode]}, ` +
-                `tetapi dokumen ini terindikasi sebagai ` +
-                `${LETTER_TYPES[classification]}. ` +
-                `Silakan perbaiki pilihan jenis surat.`
-            );
-
-            const changeButton =
-                document.createElement("button");
-
-            changeButton.type = "button";
-            changeButton.className = "secondary";
-
-            changeButton.textContent =
-                `Ganti ke ${LETTER_TYPES[classification]}`;
-
-            changeButton.addEventListener("click", () => {
-                selectMode(classification);
-            });
-
-            message.append(changeButton);
-
-            return;
-        }
-
-        // Valid manual mode or Auto Detect
-        activateReview(classification);
-
     });
 
-    /*fungsi untuk mengambil data dari form review*/
+    /* fungsi untuk mengambil data dari form review */
     function getReviewData() {
         return {
             letterDate: $("letter-date").value,
@@ -696,14 +578,13 @@ export function initExtraction() {
         };
     }
 
+
     /* ====================================
        DYNAMIC REVIEW FORM
     ==================================== */
 
-    function activateReview(type, confirmed = false, existingBatch = null) {
-
+    function activateReview(type, confirmed = false, existingBatch = null, extractedData = null) {
         detectedType = type;
-
         const isIncoming = type === "incoming";
 
         reviewFields.disabled = false;
@@ -712,37 +593,24 @@ export function initExtraction() {
 
         reviewCard.classList.remove("locked");
 
-        $("review-description").textContent =
-            "Periksa dan koreksi informasi sebelum disimpan.";
-
+        $("review-description").textContent = "Periksa dan koreksi informasi sebelum disimpan.";
         $("review-type").value = LETTER_TYPES[type];
 
         // Incoming letter only
         $("received-date-field").hidden = !isIncoming;
         $("received-date").required = isIncoming;
-
-        $("received-date").value =
-            isIncoming ? today() : "";
+        $("received-date").value = isIncoming ? (extractedData?.received_date || today()) : "";
 
         // Dynamic field label
-        $("party-label").textContent =
-            isIncoming ? "Pengirim" : "Dikirim kepada";
+        $("party-label").textContent = isIncoming ? "Pengirim" : "Dikirim kepada";
 
-        // Mock extraction result
-        $("letter-date").value =
-            confirmed ? "" : "2026-09-05";
-
-        $("letter-number").value = confirmed
-            ? ""
-            : isIncoming
-                ? "012/BEM/IX/2026"
-                : "001/UKM-AI/IX/2026";
-
-        $("letter-party").value =
-            confirmed ? "" : "Badan Eksekutif Mahasiswa";
-
-        $("letter-subject").value =
-            confirmed ? "" : "Undangan Rapat Koordinasi";
+        // Isi dari hasil ekstraksi backend
+        if (extractedData) {
+            $("letter-date").value = extractedData.letter_date || "";
+            $("letter-number").value = extractedData.letter_number || "";
+            $("letter-party").value = extractedData.party || "";
+            $("letter-subject").value = extractedData.subject || "";
+        }
 
         updateArchivePreview();
 
@@ -759,19 +627,14 @@ export function initExtraction() {
         );
 
         if (existingBatch) {
-
             currentHistory = existingBatch;
-
             const details = existingBatch.details || {};
-
             $("letter-date").value = details.letterDate || "";
             $("received-date").value = details.receivedDate || "";
             $("letter-number").value = details.letterNumber || "";
             $("letter-party").value = details.party || "";
             $("letter-subject").value = details.subject || "";
-
         } else {
-
             currentHistory = {
                 filename: selectedFile.name,
                 file: selectedFile,
@@ -784,110 +647,35 @@ export function initExtraction() {
                 details: getReviewData(),
                 deleted: false
             };
-
             batchHistory.push(currentHistory);
         }
     }
 
 
-    /* fungsi resume review dari riwayat batch */
     /* Resume Pending Review */
-
     function resumeReview(item) {
-
-        if (item.status !== "Menunggu review" || item.deleted) {
-            return;
-        }
+        if (item.status !== "Menunggu review" || item.deleted) return;
 
         if (!item.file) {
-            window.alert(
-                "File dokumen tidak tersedia. Silakan unggah ulang dokumen."
-            );
+            window.alert("File dokumen tidak tersedia. Silakan unggah ulang dokumen.");
             return;
         }
 
-        // Tentukan jenis surat
-        const type = item.type === "Surat Masuk"
-            ? "incoming"
-            : "outgoing";
+        const type = item.type === "Surat Masuk" ? "incoming" : "outgoing";
 
-        // Simpan perubahan review yang sedang berlangsung
-        if (
-            currentHistory &&
-            currentHistory.status === "Menunggu review"
-        ) {
+        if (currentHistory && currentHistory.status === "Menunggu review") {
             currentHistory.details = getReviewData();
         }
 
-        // Kembali ke tab Upload PDF
-        document.querySelector(
-            '.extraction-tab[data-tab="upload"]'
-        ).click();
-
-        // Bersihkan form review sebelumnya
+        document.querySelector('.extraction-tab[data-tab="upload"]').click();
         resetReview();
 
-        // Pulihkan dokumen
         selectedFile = item.file;
-
         $("file-name").textContent = item.filename;
 
-        // Aktifkan kembali review batch yang sama
         activateReview(type, false, item);
 
-        // Arahkan pengguna ke form review
-        $("review-card").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    /* ====================================
-       AGENDA NUMBER SIMULATION
-    ==================================== */
-
-    function getNextAgendaNumber(type, year) {
-
-        const savedLetters = batchHistory.filter((item) => {
-
-            return (
-                item.type === LETTER_TYPES[type] &&
-                item.year === year &&
-                item.status === "Diarsipkan"
-            );
-
-        });
-
-        return String(savedLetters.length + 1)
-            .padStart(3, "0");
-    }
-
-
-    /* ====================================
-       AUTOMATIC FILE NAMING
-    ==================================== */
-
-    function generateArchiveName(type, date) {
-
-        if (!type || !date) return null;
-
-        const [year, month] = date.split("-");
-
-        const romanMonth = ROMAN_MONTHS[Number(month) - 1];
-
-        if (!romanMonth) return null;
-
-        const prefix = type === "incoming"
-            ? "Masuk"
-            : "Keluar";
-
-        const number = getNextAgendaNumber(type, year);
-
-        return {
-            number,
-            year,
-            filename: `${prefix}-${number}-${romanMonth}-${year}.pdf`
-        };
+        $("review-card").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
 
@@ -896,186 +684,146 @@ export function initExtraction() {
     ==================================== */
 
     function updateArchivePreview() {
+        const dateVal = $("letter-date").value;
+        const numberVal = $("letter-number").value.trim();
 
-        const archive = generateArchiveName(
-            detectedType,
-            $("letter-date").value
-        );
-
-        $("archive-file-name").textContent = archive
-            ? archive.filename
-            : "Menunggu tanggal surat";
-    }
-
-    $("letter-date").addEventListener(
-        "change",
-        updateArchivePreview
-    );
-
-
-    /* ====================================
-       SAVE LETTER SIMULATION
-    ==================================== */
-
-    $("review-form").addEventListener("submit", (event) => {
-
-        event.preventDefault();
-
-        if (!detectedType || !selectedFile) return;
-
-        if (!$("review-form").reportValidity()) return;
-
-        const requiredTextFields = [
-            "letter-number",
-            "letter-party",
-            "letter-subject"
-        ];
-
-        if (requiredTextFields.some(id => !$(id).value.trim())) {
-
-            showMessage(
-                "error",
-                "Informasi belum lengkap",
-                "Lengkapi seluruh informasi wajib."
-            );
-
+        if (!detectedType || !dateVal) {
+            $("archive-file-name").textContent = "Menunggu tanggal surat";
             return;
         }
 
-        const archive = generateArchiveName(
-            detectedType,
-            $("letter-date").value
-        );
+        const [year, month] = dateVal.split("-");
+        const romanMonth = ROMAN_MONTHS[Number(month) - 1] || "I";
 
-        if (!archive) return;
+        if (detectedType === "incoming") {
+            $("archive-file-name").textContent = `Masuk-XXX-${romanMonth}-${year}.pdf`;
+            $("archive-file-description").textContent = "Nomor agenda otomatis dibuat saat penyimpanan";
+        } else {
+            const safeNo = (numberVal || "NO-SURAT").replace(/[\\/*?:"<>|\s]+/g, "-");
+            $("archive-file-name").textContent = `Keluar_${safeNo}_${romanMonth}_${year}.pdf`;
+            $("archive-file-description").textContent = "Preview nama file arsip surat keluar";
+        }
+    }
 
-        $("agenda-number").textContent = archive.number;
+    $("letter-date").addEventListener("change", updateArchivePreview);
+    $("letter-number").addEventListener("input", updateArchivePreview);
 
-        $("archive-file-name").textContent =
-            archive.filename;
 
-        $("archive-file-description").textContent =
-            "Nama file arsip simulasi";
+    /* ====================================
+       SAVE LETTER (API POST /api/letters)
+    ==================================== */
 
-        const saveMessage = $("save-message");
+    $("review-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
 
-        saveMessage.hidden = false;
+        if (!detectedType || !selectedFile) return;
+        if (!$("review-form").reportValidity()) return;
 
-        saveMessage.className =
-            "extraction-message success";
-
-        saveMessage.textContent =
-            `Surat berhasil diarsipkan (simulasi): ${archive.filename}`;
-
-        if (currentHistory) {
-
-            currentHistory.status = "Diarsipkan";
-            currentHistory.archiveName = archive.filename;
-            currentHistory.agendaNumber = archive.number;
-            currentHistory.year = archive.year;
-
-            // Save the corrected review data
-            currentHistory.details = getReviewData();
-
+        const requiredTextFields = ["letter-number", "letter-party", "letter-subject"];
+        if (requiredTextFields.some(id => !$(id).value.trim())) {
+            showMessage("error", "Informasi belum lengkap", "Lengkapi seluruh informasi wajib.");
+            return;
         }
 
-        reviewFields.disabled = true;
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        formData.append("letter_type", LETTER_TYPES[detectedType]);
+        formData.append("letter_date", $("letter-date").value);
+        formData.append("letter_number", $("letter-number").value.trim());
+        formData.append("party", $("letter-party").value.trim());
+        formData.append("subject", $("letter-subject").value.trim());
+
+        if (detectedType === "incoming" && $("received-date").value) {
+            formData.append("received_date", $("received-date").value);
+        }
+
         saveButton.disabled = true;
-        resetButton.disabled = true;
+        saveButton.textContent = "Menyimpan...";
+        const saveMessage = $("save-message");
+        saveMessage.hidden = true;
 
-        saveButton.textContent = "Berhasil Disimpan";
+        try {
+            const saved = await archiveLetterRequest(formData);
 
+            $("agenda-number").textContent = saved.agenda_number;
+            $("archive-file-name").textContent = saved.archive_name;
+            $("archive-file-description").textContent = "Nama file arsip tersimpan";
+
+            saveMessage.hidden = false;
+            saveMessage.className = "extraction-message success";
+            saveMessage.textContent = `Surat berhasil diarsipkan: ${saved.archive_name} (No. Agenda: ${saved.agenda_number})`;
+
+            if (currentHistory) {
+                currentHistory.status = "Diarsipkan";
+                currentHistory.archiveName = saved.archive_name;
+                currentHistory.agendaNumber = saved.agenda_number;
+                currentHistory.year = saved.year;
+                currentHistory.details = getReviewData();
+            }
+
+            reviewFields.disabled = true;
+            resetButton.disabled = false;
+            saveButton.textContent = "Berhasil Disimpan";
+        } catch (err) {
+            saveMessage.hidden = false;
+            saveMessage.className = "extraction-message error";
+            saveMessage.textContent = err.message || "Gagal menyimpan surat ke arsip.";
+            saveButton.disabled = false;
+            saveButton.textContent = "Simpan ke Arsip";
+        }
     });
+
 
     /* Fungsi Reset letter */
     function resetLetter() {
-        // Remove unfinished batch history
-        if (
-            currentHistory &&
-            currentHistory.status === "Menunggu review"
-        ) {
+        if (currentHistory && currentHistory.status === "Menunggu review") {
             const index = batchHistory.indexOf(currentHistory);
-
-            if (index !== -1) {
-                batchHistory.splice(index, 1);
-            }
+            if (index !== -1) batchHistory.splice(index, 1);
         }
 
-        // Reset review form
         resetReview();
-
-        // Reset document state
         selectedFile = null;
         detectedType = null;
         currentHistory = null;
 
-        // Reset file input
         $("letter-file").value = "";
-        $("file-name").textContent = "";
+        $("file-name").textContent = "Belum ada dokumen dipilih";
 
-        // Reset letter type to Auto Detect
         selectMode("auto");
 
-        // Reset simulation
-        $("simulation-type").selectedIndex = 0;
-
-        // Reset messages
         $("extraction-message").hidden = true;
         $("save-message").hidden = true;
-
-        // Disable processing button
         $("process-document").disabled = true;
-
     }
 
-    /* event listener Reset letter */
     $("reset-letter").addEventListener("click", () => {
-
-        if (
-            currentHistory &&
-            currentHistory.status === "Menunggu review"
-        ) {
-            const confirmed = window.confirm(
-                "Hasil ekstraksi belum disimpan. Reset dokumen?"
-            );
-
+        if (currentHistory && currentHistory.status === "Menunggu review") {
+            const confirmed = window.confirm("Hasil ekstraksi belum disimpan. Reset dokumen?");
             if (!confirmed) return;
         }
-
         resetLetter();
-
     });
+
 
     /* ====================================
        BATCH HISTORY
     ==================================== */
 
-
     function renderHistory() {
-
         const container = $("history-content");
-
         container.replaceChildren();
 
-        const visibleHistory = batchHistory.filter(
-            item => !item.deleted
-        );
+        const visibleHistory = batchHistory.filter(item => !item.deleted);
 
         if (visibleHistory.length === 0) {
-
             const empty = document.createElement("p");
-
             empty.className = "empty-history";
-            empty.textContent =
-                "Belum ada riwayat pemrosesan dokumen.";
-
+            empty.textContent = "Belum ada riwayat pemrosesan dokumen.";
             container.append(empty);
-
             return;
         }
 
         const table = document.createElement("table");
-
         const thead = table.createTHead();
         const header = thead.insertRow();
 
@@ -1088,20 +836,15 @@ export function initExtraction() {
             "Status",
             "Aksi"
         ].forEach(label => {
-
             const th = document.createElement("th");
-
             th.textContent = label;
             header.append(th);
-
         });
 
         const tbody = table.createTBody();
 
         visibleHistory.forEach((item, index) => {
-
             const row = tbody.insertRow();
-
             [
                 index + 1,
                 item.date,
@@ -1110,46 +853,28 @@ export function initExtraction() {
                 item.archiveName || "-",
                 item.status
             ].forEach(value => {
-
                 const cell = row.insertCell();
                 cell.textContent = value;
-
             });
 
-            // Action column
-
             const actionCell = row.insertCell();
-
             const actions = document.createElement("div");
             actions.className = "history-actions";
 
-            // View button
-
             const viewButton = document.createElement("button");
-
             viewButton.type = "button";
             viewButton.className = "history-view";
             viewButton.textContent = "Lihat";
-
-            viewButton.addEventListener("click", () => {
-                viewHistory(item);
-            });
-
-            // Delete button
+            viewButton.addEventListener("click", () => viewHistory(item));
 
             const deleteButton = document.createElement("button");
-
             deleteButton.type = "button";
             deleteButton.className = "history-delete";
             deleteButton.textContent = "Hapus";
-
-            deleteButton.addEventListener("click", () => {
-                deleteHistory(item);
-            });
+            deleteButton.addEventListener("click", () => deleteHistory(item));
 
             actions.append(viewButton, deleteButton);
             actionCell.append(actions);
-
         });
 
         container.append(table);
@@ -1157,18 +882,11 @@ export function initExtraction() {
 
 
     /* View History Details */
-
     function viewHistory(item) {
-
-        const existingDialog =
-            document.getElementById("history-dialog");
-
-        if (existingDialog) {
-            existingDialog.remove();
-        }
+        const existingDialog = document.getElementById("history-dialog");
+        if (existingDialog) existingDialog.remove();
 
         const dialog = document.createElement("dialog");
-
         dialog.id = "history-dialog";
         dialog.className = "history-dialog";
 
@@ -1177,7 +895,6 @@ export function initExtraction() {
 
         const title = document.createElement("h2");
         title.textContent = "Detail hasil ekstraksi";
-
         dialog.append(title);
 
         const fields = [
@@ -1187,30 +904,22 @@ export function initExtraction() {
         ];
 
         if (isIncoming) {
-            fields.push([
-                "Tanggal terima",
-                details.receivedDate
-            ]);
+            fields.push(["Tanggal terima", details.receivedDate]);
         }
 
         fields.push(
             ["Tanggal surat", details.letterDate],
             ["Nomor surat asli", details.letterNumber],
-            [
-                isIncoming ? "Pengirim" : "Dikirim kepada",
-                details.party
-            ],
+            [isIncoming ? "Pengirim" : "Dikirim kepada", details.party],
             ["Perihal", details.subject],
             ["File arsip", item.archiveName],
             ["Status", item.status]
         );
 
         const content = document.createElement("div");
-
         content.className = "history-detail";
 
         fields.forEach(([label, value]) => {
-
             const row = document.createElement("div");
             row.className = "history-detail-row";
 
@@ -1222,99 +931,51 @@ export function initExtraction() {
 
             row.append(fieldLabel, fieldValue);
             content.append(row);
-
         });
 
         dialog.append(content);
 
-        /* Dialog Actions */
-
         const actions = document.createElement("div");
-
         actions.className = "history-dialog-actions";
 
-
-        // Continue Review Button
-
         if (item.status === "Menunggu review") {
-
             const reviewButton = document.createElement("button");
-
             reviewButton.className = "history-resume";
-
             reviewButton.textContent = "Lanjutkan Review";
-
             reviewButton.addEventListener("click", () => {
-
                 dialog.close();
-
                 resumeReview(item);
-
             });
-
             actions.appendChild(reviewButton);
         }
 
-
-        // Close Button
-
         const closeButton = document.createElement("button");
-
         closeButton.className = "secondary";
-
         closeButton.textContent = "Tutup";
-
-        closeButton.addEventListener("click", () => {
-
-            dialog.close();
-
-        });
-
+        closeButton.addEventListener("click", () => dialog.close());
         actions.appendChild(closeButton);
 
         dialog.appendChild(actions);
-
-        dialog.addEventListener("close", () => {
-            dialog.remove();
-        });
-
+        dialog.addEventListener("close", () => dialog.remove());
         document.body.append(dialog);
-
         dialog.showModal();
     }
 
-    /* event listener untuk simpan perubahan review form*/
     $("review-form").addEventListener("input", () => {
-
-        if (
-            currentHistory &&
-            currentHistory.status === "Menunggu review"
-        ) {
+        if (currentHistory && currentHistory.status === "Menunggu review") {
             currentHistory.details = getReviewData();
         }
-
     });
 
-    /* Delete History Item */
     function deleteHistory(item) {
-
-        const confirmed = window.confirm(
-            `Apakah Anda yakin ingin menghapus riwayat "${item.filename}"?`
-        );
-
+        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus riwayat "${item.filename}"?`);
         if (!confirmed) return;
 
-        // Soft delete
         item.deleted = true;
-
         if (currentHistory === item) {
             resetReview();
             message.hidden = true;
         }
-
         renderHistory();
     }
-
-
-
 }
