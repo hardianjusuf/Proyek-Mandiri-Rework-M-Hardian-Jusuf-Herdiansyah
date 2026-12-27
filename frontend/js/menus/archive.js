@@ -350,8 +350,8 @@ export function initArchive() {
 
       const viewButton = document.createElement("button");
 
-      viewButton.className = "archive-view";
-      viewButton.textContent = "Lihat";
+      viewButton.className = "archive-detail";
+      viewButton.textContent = "Detail";
 
       viewButton.addEventListener("click", () => {
         viewArchive(item);

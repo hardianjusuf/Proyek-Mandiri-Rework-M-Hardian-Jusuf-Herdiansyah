@@ -88,13 +88,23 @@
   min-width: 850px;
 }
 
-.archive-table-wrapper th {
-  white-space: nowrap;
+.archive-table-wrapper th,
+.archive-table-wrapper td {
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  padding: 10px 8px;
+  font-size: 0.9rem;
 }
 
-.archive-table-wrapper td {
-  vertical-align: middle;
-}
+.archive-table-wrapper th:nth-child(1) { width: 8%; }  /* No. Agenda */
+.archive-table-wrapper th:nth-child(2) { width: 11%; } /* Tanggal Surat */
+.archive-table-wrapper th:nth-child(3) { width: 16%; } /* No. Surat */
+.archive-table-wrapper th:nth-child(4) { width: 17%; } /* Pengirim / Tujuan */
+.archive-table-wrapper th:nth-child(5) { width: 18%; } /* Perihal */
+.archive-table-wrapper th:nth-child(6) { width: 10%; } /* Jenis */
+.archive-table-wrapper th:nth-child(7) { width: 11%; } /* Aksi */
+.archive-table-wrapper th:nth-child(8) { width: 9%; }  /* PDF */
 
 #archive-count {
   display: block;
@@ -115,14 +125,10 @@
   white-space: nowrap;
 }
 
-.archive-badge.incoming {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
+/* Hilangkan warna background dari kolom Jenis (Surat Masuk / Surat Keluar) */
+.archive-badge.incoming,
 .archive-badge.outgoing {
-  background: #e8effa;
-  color: #416ba5;
+  font-weight: 700;
 }
 
 
@@ -135,19 +141,22 @@
   gap: 6px;
 }
 
-.archive-view,
-.archive-delete {
+.archive-detail,
+.archive-delete,
+.archive-pdf {
   padding: 7px 12px;
   font-size: 12px;
   border-radius: 7px;
+  border: none;
+  cursor: pointer;
 }
 
-.archive-view {
+.archive-detail {
   background: #6bc5f6;
   color: #0274ad;
 }
 
-.archive-view:hover {
+.archive-detail:hover {
   background: #51b2e7;
 }
 
