@@ -114,7 +114,7 @@ def archive_letter(
 
     # 4. Buat agenda_number dan archive_name langsung dari hasil ekstraksi
     agenda_number, year, archive_name = generate_agenda_and_archive_name(
-        final_type, final_date, final_number
+        db, final_type, final_date, final_number
     )
 
     new_letter = Letter(

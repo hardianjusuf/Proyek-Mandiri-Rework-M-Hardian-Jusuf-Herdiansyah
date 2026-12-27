@@ -28,23 +28,71 @@ ORG_HEADER_KEYWORD = "unit kegiatan mahasiswa ai engineering kampus gokil"
 LETTER_EXTRACTION_PROMPT = """
 Ekstrak metadata dari teks surat berbahasa Indonesia berikut.
 
-Aturan penentuan "letter_type":
-- "outgoing" (Surat Keluar): WAJIB jika kop surat (bagian atas surat) berisi "Unit Kegiatan Mahasiswa AI Engineering Kampus Gokil".
-- "incoming" (Surat Masuk): jika kop surat berasal dari instansi/organisasi lain.
-- "unknown": jika kop surat tidak jelas atau tidak dapat dipastikan.
+Aturan penentuan field:
+- "letter_type":
+  - "outgoing" (Surat Keluar): WAJIB jika kop surat (bagian atas surat) berisi "Unit Kegiatan Mahasiswa AI Engineering Kampus Gokil".
+  - "incoming" (Surat Masuk): jika kop surat berasal dari instansi/organisasi lain.
+  - "unknown": jika tidak jelas.
+- "letter_date": tanggal surat dalam format YYYY-MM-DD (misal "23 Desember 2026" -> "2026-12-23"), atau string kosong.
+- "letter_number": isi setelah "Nomor" / "No." (misal "001/SK/AIE-KG/XII/2026"), atau string kosong.
+- "party":
+  - Jika "incoming": nama instansi/organisasi PENGIRIM yang tertera di kop surat atau tanda tangan.
+  - Jika "outgoing": nama instansi/pihak PENERIMA yang tertera setelah "Kepada Yth." / "Yth." / "Kepada".
+- "subject": isi lengkap setelah "Perihal" / "Hal" (satu baris/kalimat judul perihal surat), atau string kosong.
 
 Kembalikan HANYA JSON valid tanpa markdown (tanpa ```json), dengan key persis:
 {{
   "letter_type": "incoming" atau "outgoing" atau "unknown",
-  "letter_date": "format YYYY-MM-DD jika ada, atau string kosong",
-  "letter_number": "nomor surat asli atau string kosong",
-  "party": "nama pengirim (jika incoming) atau tujuan/penerima (jika outgoing), atau string kosong",
-  "subject": "perihal surat atau string kosong"
+  "letter_date": "",
+  "letter_number": "",
+  "party": "",
+  "subject": ""
 }}
 
 Teks surat:
 {raw_text}
 """
+
+def extract_fields_with_regex(raw_text: str, letter_type: str) -> dict:
+    """Fallback ekstraksi cepat dengan Regex jika LLM tidak mengembalikan field."""
+    # Nomor Surat
+    number_match = re.search(
+        r"(?:Nomor|No\.?)\s*[:]\s*([^\n]+)", raw_text, flags=re.IGNORECASE
+    )
+    letter_number = number_match.group(1).strip() if number_match else ""
+
+    # Perihal / Hal
+    subject_match = re.search(
+        r"(?:Perihal|Hal\.?)\s*[:]\s*([^\n]+)", raw_text, flags=re.IGNORECASE
+    )
+    subject = subject_match.group(1).strip() if subject_match else ""
+
+    # Party (Tujuan untuk Surat Keluar, Pengirim untuk Surat Masuk)
+    party = ""
+    if letter_type == "outgoing":
+        party_match = re.search(
+            r"(?:Kepada\s+Yth\.?|Yth\.?)\s*[:]?\s*\n?\s*([^\n]+)",
+            raw_text,
+            flags=re.IGNORECASE,
+        )
+        if party_match:
+            party = party_match.group(1).strip()
+    else:
+        # Untuk surat masuk, ambil baris pertama kop surat yang bukan kosong
+        lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+        if lines:
+            party = lines[0]
+
+    return {
+        "letter_number": letter_number,
+        "subject": subject,
+        "party": party,
+    }
+
+def is_our_organization_header(raw_text: str) -> bool:
+    """Cek apakah kop surat berasal dari UKM AI Engineering Kampus Gokil (abaikan spasi/enter berlebih)."""
+    normalized_header = re.sub(r"\s+", " ", raw_text[:1000]).strip().lower()
+    return ORG_HEADER_KEYWORD in normalized_header
 
 
 def extract_text_from_pdf(file_path: Path) -> str:
@@ -57,10 +105,8 @@ def extract_text_from_pdf(file_path: Path) -> str:
 
 
 def extract_letter_fields_with_llm(raw_text: str) -> dict:
-    """Ekstrak metadata surat menggunakan Gemini API dan validasi kop surat."""
-    header_area = raw_text[:600].lower()
-    is_our_header = ORG_HEADER_KEYWORD in header_area
-
+    """Ekstrak metadata surat menggunakan Gemini API + validasi kop surat + Regex fallback."""
+    is_our_header = is_our_organization_header(raw_text)
     prompt = LETTER_EXTRACTION_PROMPT.format(raw_text=raw_text[:8000])
 
     try:
@@ -68,7 +114,7 @@ def extract_letter_fields_with_llm(raw_text: str) -> dict:
 
         client = genai.Client(api_key=settings.GEMINI_API_KEY)
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=settings.GEMINI_MODEL,
             contents=prompt,
         )
         text = (response.text or "").strip()
@@ -81,24 +127,28 @@ def extract_letter_fields_with_llm(raw_text: str) -> dict:
         elif letter_type not in ("incoming", "outgoing", "unknown"):
             letter_type = "unknown"
 
+        fallback = extract_fields_with_regex(raw_text, letter_type)
+
         return {
             "letter_type": letter_type,
             "letter_date": data.get("letter_date") or "",
             "received_date": date.today().isoformat() if letter_type == "incoming" else "",
-            "letter_number": data.get("letter_number") or "",
-            "party": data.get("party") or "",
-            "subject": data.get("subject") or "",
+            "letter_number": data.get("letter_number") or fallback["letter_number"],
+            "party": data.get("party") or fallback["party"],
+            "subject": data.get("subject") or fallback["subject"],
             "raw_text_preview": raw_text[:500],
         }
-    except Exception:
-        fallback_type = "outgoing" if is_our_header else "unknown"
+    except Exception as e:
+        print(f"[LETTER EXTRACTION ERROR]: {e}")
+        fallback_type = "outgoing" if is_our_header else "incoming"
+        fallback = extract_fields_with_regex(raw_text, fallback_type)
         return {
             "letter_type": fallback_type,
             "letter_date": "",
             "received_date": date.today().isoformat() if fallback_type == "incoming" else "",
-            "letter_number": "",
-            "party": "",
-            "subject": "",
+            "letter_number": fallback["letter_number"],
+            "party": fallback["party"],
+            "subject": fallback["subject"],
             "raw_text_preview": raw_text[:500],
         }
 
@@ -109,11 +159,34 @@ def extract_agenda_from_letter_number(letter_number: str) -> str:
         return match.group(1).zfill(3)
     return "001"
 
+def get_next_incoming_agenda_number(db: Session, year: str) -> str:
+    """Cari nomor agenda terkecil yang kosong HANYA dari Surat Masuk aktif."""
+    active_letters = (
+        db.query(Letter.agenda_number)
+        .filter(
+            Letter.letter_type == "Surat Masuk", 
+            Letter.year == year,
+            Letter.is_deleted == False,
+        )
+        .all()
+    )
+
+    used_numbers = set()
+    for (num_str,) in active_letters:
+        if num_str and num_str.isdigit():
+            used_numbers.add(int(num_str))
+
+    candidate = 1
+    while candidate in used_numbers:
+        candidate += 1
+
+    return str(candidate).zfill(3)
+
 
 def generate_agenda_and_archive_name(
-    letter_type: str, letter_date: str, letter_number: str
+    db: Session, letter_type: str, letter_date: str, letter_number: str
 ) -> tuple[str, str, str]:
-    """Bentuk agenda_number, year, dan archive_name murni dari hasil ekstraksi surat."""
+    """Bentuk agenda_number, year, dan archive_name sesuai aturan Masuk vs Keluar."""
     parts = letter_date.split("-")
     year = parts[0] if len(parts) >= 1 and parts[0].isdigit() else str(date.today().year)
     month_idx = (
@@ -123,12 +196,13 @@ def generate_agenda_and_archive_name(
     )
     roman_month = ROMAN_MONTHS[month_idx] if 0 <= month_idx < 12 else ROMAN_MONTHS[0]
 
-    # Ambil langsung dari nomor surat hasil ekstraksi, bukan dari hitungan ID/database
-    agenda_number = extract_agenda_from_letter_number(letter_number)
-    prefix = "Masuk" if letter_type == "Surat Masuk" else "Keluar"
-
-    safe_letter_number = re.sub(r'[\\/*?:"<>|\s]+', "-", letter_number.strip()).strip("-")
-    archive_name = f"{prefix}_{safe_letter_number}_{roman_month}_{year}.pdf"
+    if letter_type == "Surat Masuk":
+        agenda_number = get_next_incoming_agenda_number(db, year)
+        archive_name = f"Masuk-{agenda_number}-{roman_month}-{year}.pdf"
+    else:
+        agenda_number = extract_agenda_from_letter_number(letter_number)
+        safe_letter_number = re.sub(r'[\\/*?:"<>|\s]+', "-", letter_number.strip()).strip("-")
+        archive_name = f"Keluar_{safe_letter_number}_{roman_month}_{year}.pdf"
 
     return agenda_number, year, archive_name
 
