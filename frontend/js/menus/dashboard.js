@@ -1,8 +1,7 @@
 import { getActiveDocuments } from "./knowledge.js";
-import { batchHistory } from "./extraction.js";
 import { CURRENT_ROLE, ROLE_NAMES, PERMISSIONS, hasPermission } from "../core/rbac.js";
 
-import { getDocumentsRequest } from "../api.js";
+import { getDocumentsRequest, getLettersRequest } from "../api.js";
 
 
 function escapeHTML(value) {
@@ -29,32 +28,10 @@ function formatDate(value) {
     });
 }
 
-export function getArchives() {
-
-    return batchHistory.filter(item =>
-        item.status === "Diarsipkan" &&
-        !item.archiveDeleted
-    );
-}
-
 export function renderDashboard() {
 
     setTimeout(loadActiveDocumentsSummary, 0);
-
-    const archives = getArchives();
-
-    const incomingCount = archives.filter(
-        item => item.type === "Surat Masuk"
-    ).length;
-
-    const outgoingCount = archives.filter(
-        item => item.type === "Surat Keluar"
-    ).length;
-
-    const recentLetters = [...archives]
-        .reverse()
-        .slice(0, 3);
-
+    setTimeout(loadLettersSummary, 0);
 
     const activeDocuments = getActiveDocuments();
 
@@ -103,14 +80,14 @@ export function renderDashboard() {
                 <div class="card">
                     <div class="stat-icon">📥</div>
                     <small>Surat Masuk</small>
-                    <div class="stat">${incomingCount}</div>
+                    <div class="stat" id="dashboard-incoming-stat">—</div>
                     <small>Total surat masuk</small>
                 </div>
 
                 <div class="card">
                     <div class="stat-icon">📤</div>
                     <small>Surat Keluar</small>
-                    <div class="stat">${outgoingCount}</div>
+                    <div class="stat" id="dashboard-outgoing-stat">—</div>
                     <small>Total surat keluar</small>
                 </div>
 
@@ -198,37 +175,12 @@ export function renderDashboard() {
                                 </tr>
                             </thead>
 
-                            <tbody>
-
-                                ${recentLetters.length > 0
-
-                ? recentLetters.map(item => `
-                                        <tr>
-
-                                            <td>
-                                                ${escapeHTML(item.details?.subject || "—")}
-                                            </td>
-
-                                            <td>
-                                                ${escapeHTML(item.type)}
-                                            </td>
-
-                                            <td>
-                                                ${formatDate(item.details?.letterDate)}
-                                            </td>
-
-                                        </tr>
-                                    `).join("")
-
-                : `
-                                        <tr>
-                                            <td colspan="3" class="dashboard-empty">
-                                                Belum ada surat yang diarsipkan.
-                                            </td>
-                                        </tr>
-                                    `
-            }
-
+                            <tbody id="dashboard-recent-letters">
+                                <tr>
+                                    <td colspan="3" class="dashboard-empty">
+                                        Memuat data surat...
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
 
@@ -240,6 +192,57 @@ export function renderDashboard() {
         ` : ""}
 
     `;
+}
+
+async function loadLettersSummary() {
+    const incomingStat = document.getElementById("dashboard-incoming-stat");
+    const outgoingStat = document.getElementById("dashboard-outgoing-stat");
+    const recentBody = document.getElementById("dashboard-recent-letters");
+
+    if (!incomingStat && !outgoingStat && !recentBody) return;
+
+    try {
+        const data = await getLettersRequest();
+        const list = Array.isArray(data) ? data : (data.letters || data.items || []);
+
+        const incomingCount = list.filter(item => item.letter_type === "Surat Masuk").length;
+        const outgoingCount = list.filter(item => item.letter_type === "Surat Keluar").length;
+
+        if (incomingStat) incomingStat.textContent = incomingCount;
+        if (outgoingStat) outgoingStat.textContent = outgoingCount;
+
+        if (recentBody) {
+            const recentLetters = list.slice(0, 3);
+
+            recentBody.innerHTML = recentLetters.length > 0
+                ? recentLetters.map(item => `
+                    <tr>
+                        <td>${escapeHTML(item.subject || "—")}</td>
+                        <td>${escapeHTML(item.letter_type || "—")}</td>
+                        <td>${formatDate(item.letter_date)}</td>
+                    </tr>
+                `).join("")
+                : `
+                    <tr>
+                        <td colspan="3" class="dashboard-empty">
+                            Belum ada surat yang diarsipkan.
+                        </td>
+                    </tr>
+                `;
+        }
+    } catch (error) {
+        if (incomingStat) incomingStat.textContent = "—";
+        if (outgoingStat) outgoingStat.textContent = "—";
+        if (recentBody) {
+            recentBody.innerHTML = `
+                <tr>
+                    <td colspan="3" class="dashboard-empty">
+                        Gagal memuat data surat.
+                    </td>
+                </tr>
+            `;
+        }
+    }
 }
 
 async function loadActiveDocumentsSummary() {
