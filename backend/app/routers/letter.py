@@ -60,59 +60,40 @@ def extract_letter(
 @router.post("", response_model=LetterResponse)
 def archive_letter(
     file: UploadFile = File(...),
-    letter_type: Optional[str] = Form(default=None),
-    letter_date: Optional[str] = Form(default=None),
-    letter_number: Optional[str] = Form(default=None),
-    party: Optional[str] = Form(default=None),
-    subject: Optional[str] = Form(default=None),
+    letter_type: str = Form(...),
+    letter_date: str = Form(...),
+    letter_number: str = Form(...),
+    party: str = Form(...),
+    subject: str = Form(...),
     received_date: Optional[str] = Form(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(["ketua", "sekretaris"])),
 ):
-    """Upload PDF surat: ekstrak metadata otomatis (bisa dioverride jika diisi manual) lalu arsipkan."""
+    """Simpan PDF surat dan metadata final hasil review ke arsip."""
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Format file harus PDF.")
 
-    # Helper untuk mengabaikan teks default Swagger ("string") atau kosong
-    def clean_input(val: Optional[str]) -> Optional[str]:
-        if not val or val.strip().lower() in ("", "string"):
-            return None
-        return val.strip()
+    final_type = letter_type.strip()
+    if final_type not in ("Surat Masuk", "Surat Keluar"):
+        raise HTTPException(
+            status_code=400,
+            detail="letter_type harus 'Surat Masuk' atau 'Surat Keluar'.",
+        )
 
-    # 1. Simpan sementara untuk diekstrak dengan PyMuPDF + Gemini
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
-        raw_bytes = file.file.read()
-        tmp.write(raw_bytes)
-        tmp_path = Path(tmp.name)
-
-    try:
-        raw_text = extract_text_from_pdf(tmp_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
-
-    extracted = extract_letter_fields_with_llm(raw_text)
-
-    # 2. Pakai hasil ekstraksi sebagai default (override hanya jika user benar-benar mengisi)
-    extracted_type_label = (
-        "Surat Keluar" if extracted["letter_type"] == "outgoing" else "Surat Masuk"
-    )
-    final_type = clean_input(letter_type) or extracted_type_label
-    final_date = clean_input(letter_date) or extracted["letter_date"] or date.today().isoformat()
-    final_number = clean_input(letter_number) or extracted["letter_number"] or "001"
-    final_party = clean_input(party) or extracted["party"] or "-"
-    final_subject = clean_input(subject) or extracted["subject"] or "-"
+    final_date = letter_date.strip()
+    final_number = letter_number.strip()
+    final_party = party.strip()
+    final_subject = subject.strip()
     final_received = (
-        clean_input(received_date) or extracted["received_date"] or date.today().isoformat()
+        (received_date.strip() if received_date and received_date.strip() else date.today().isoformat())
         if final_type == "Surat Masuk"
         else None
     )
 
-    # 3. Kembalikan pointer file ke awal lalu simpan ke storage/letters/masuk atau keluar
-    file.file.seek(0)
+    # 1. Simpan file fisik ke storage/letters/masuk atau keluar
     stored_filename, file_path, file_size = save_uploaded_letter_pdf(file, final_type)
 
-    # 4. Buat agenda_number dan archive_name langsung dari hasil ekstraksi
+    # 2. Buat agenda_number dan archive_name
     agenda_number, year, archive_name = generate_agenda_and_archive_name(
         db, final_type, final_date, final_number
     )
