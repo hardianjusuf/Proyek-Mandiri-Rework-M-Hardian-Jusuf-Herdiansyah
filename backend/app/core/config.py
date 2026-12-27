@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "HaloMin AI"
     DATABASE_URL: str = f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str 
+    GEMINI_EMBEDDING_MODEL: str 
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
