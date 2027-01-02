@@ -156,8 +156,9 @@ export function renderExtraction() {
                             </label>
 
                             <input
-                                type="date"
+                                type="text"
                                 id="received-date"
+                                placeholder="YYYY-MM-DD"
                             >
 
                             <small>
@@ -175,8 +176,9 @@ export function renderExtraction() {
                                 </label>
 
                                 <input
-                                    type="date"
+                                    type="text"
                                     id="letter-date"
+                                    placeholder="YYYY-MM-DD"
                                     required
                                 >
                             </div>
@@ -599,7 +601,8 @@ export function initExtraction() {
         // Incoming letter only
         $("received-date-field").hidden = !isIncoming;
         $("received-date").required = isIncoming;
-        $("received-date").value = isIncoming ? (extractedData?.received_date || today()) : "";
+        $("received-date").value = isIncoming ? (extractedData?.received_date || today()) : ""; 
+        $("letter-date").value = extractedData.letter_date || "";
 
         // Dynamic field label
         $("party-label").textContent = isIncoming ? "Pengirim" : "Dikirim kepada";
@@ -684,7 +687,7 @@ export function initExtraction() {
     ==================================== */
 
     function updateArchivePreview() {
-        const dateVal = $("letter-date").value;
+        const dateVal = $("letter-date").value.trim();
         const numberVal = $("letter-number").value.trim();
 
         if (!detectedType || !dateVal) {
@@ -728,13 +731,13 @@ export function initExtraction() {
         const formData = new FormData();
         formData.append("file", selectedFile);
         formData.append("letter_type", LETTER_TYPES[detectedType]);
-        formData.append("letter_date", $("letter-date").value);
+        formData.append("letter_date", $("letter-date").value.trim());
         formData.append("letter_number", $("letter-number").value.trim());
         formData.append("party", $("letter-party").value.trim());
         formData.append("subject", $("letter-subject").value.trim());
 
-        if (detectedType === "incoming" && $("received-date").value) {
-            formData.append("received_date", $("received-date").value);
+        if (detectedType === "incoming" && $("received-date").value.trim()) {
+            formData.append("received_date", $("received-date").value.trim());
         }
 
         saveButton.disabled = true;
