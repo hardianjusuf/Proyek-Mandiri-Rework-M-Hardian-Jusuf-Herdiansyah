@@ -29,10 +29,14 @@ LETTER_EXTRACTION_PROMPT = """
 Ekstrak metadata dari teks surat berbahasa Indonesia berikut.
 
 Aturan penentuan field:
-- "letter_type":
-  - "outgoing" (Surat Keluar): WAJIB jika kop surat (bagian atas surat) berisi "Unit Kegiatan Mahasiswa AI Engineering Kampus Gokil".
-  - "incoming" (Surat Masuk): jika kop surat berasal dari instansi/organisasi lain.
-  - "unknown": jika tidak jelas.
+*ATURAN KLASIFIKASI letter_type:
+- "outgoing": HANYA jika kop surat / pengirim secara eksplisit adalah "AI Engineering Kampus Gokil" atau kode surat "AIE-KG", kampus lain sudah pasti incoming.
+- "incoming": Jika kop surat / pengirim berasal dari pihak luar, termasuk:
+  ** Instansi pemerintah / Kementerian / Dinas
+  ** Universitas, Fakultas, Departemen, Program Studi, atau Biro Kampus
+  ** Organisasi lain (BEM, MPM, HMJ, UKM lain, komunitas, perusahaan)
+  ** Ada teks "Kepada Yth." / "Yth." yang ditujukan kepada organisasi kita.
+- "unknown": HANYA jika teks benar-benar tidak memiliki kop, pengirim, maupun tujuan yang jelas.
 - "letter_date": tanggal surat dalam format YYYY-MM-DD (misal "23 Desember 2026" -> "2026-12-23"), atau string kosong.
 - "letter_number": isi setelah "Nomor" / "No." (misal "001/SK/AIE-KG/XII/2026"), atau string kosong.
 - "party":
@@ -78,10 +82,43 @@ def extract_fields_with_regex(raw_text: str, letter_type: str) -> dict:
         if party_match:
             party = party_match.group(1).strip()
     else:
-        # Untuk surat masuk, ambil baris pertama kop surat yang bukan kosong
+        # Untuk surat masuk, ambil baris kop surat yang bermakna (abaikan teks logo pendek)
         lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
-        if lines:
-            party = lines[0]
+        header_lines = lines[:10]
+
+        org_keywords = (
+            "universitas",
+            "fakultas",
+            "departemen",
+            "program studi",
+            "rektorat",
+            "dekanat",
+            "badan eksekutif",
+            "unit kegiatan mahasiswa",
+            "bem",
+            "ukm",
+            "hmj",
+            "himpunan mahasiswa",
+            "mpm",
+            "dpm",
+            "kementerian",
+        )
+
+        # 1. Prioritaskan baris kop yang mengandung kata kunci kampus/organisasi
+        matched_headers = [
+            line for line in header_lines
+            if len(line) >= 5 and any(kw in line.lower() for kw in org_keywords)
+        ]
+
+        if matched_headers:
+            # Gabungkan maksimal 2 baris kop utama (mis. Universitas + Fakultas)
+            party = " - ".join(matched_headers[:2])
+        else:
+            # 2. Fallback: ambil baris pertama yang panjangnya minimal 5 karakter
+            for line in header_lines:
+                if len(line) >= 5:
+                    party = line
+                    break
 
     return {
         "letter_number": letter_number,
